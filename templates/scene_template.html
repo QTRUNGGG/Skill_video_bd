@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+<title>Satellite Map Documentary Template — seek2mp4</title>
+<style>
+  @font-face {
+    font-family: 'NotoSerifLocal';
+    src: url('./fonts/NotoSerif-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'NotoSansLocal';
+    src: url('./fonts/NotoSans-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: 'NotoSansLocal';
+    src: url('./fonts/NotoSans-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #060b12;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #mapCanvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    display: block;
+    filter: contrast(1.08) saturate(1.08) brightness(0.97);
+  }
+
+  #overlayCanvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    display: block;
+    pointer-events: none;
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(5, 9, 16, 0.66) 0%, rgba(5, 9, 16, 0.22) 24%, rgba(5, 9, 16, 0) 44%, rgba(5, 9, 16, 0) 75%, rgba(5, 9, 16, 0.56) 100%),
+      radial-gradient(ellipse at 50% 52%, rgba(0, 0, 0, 0) 46%, rgba(4, 8, 14, 0.48) 100%);
+  }
+
+  .frame-corners {
+    position: absolute;
+    inset: 48px;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .corner {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border-color: rgba(255, 240, 205, 0.34);
+    border-style: solid;
+  }
+  .c-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+  .c-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+  .c-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+  .c-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+  .dive-label {
+    position: absolute;
+    top: 260px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: 'NotoSerifLocal', serif;
+    font-size: 54px;
+    font-weight: 700;
+    letter-spacing: 11px;
+    color: rgba(255, 249, 236, 0.96);
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.88), 0 1px 4px rgba(0, 0, 0, 0.96);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Clean Editorial Hero Title Block (no divider lines, no coordinates HUD) */
+  .hero-block {
+    position: absolute;
+    top: 190px;
+    left: 44px;
+    right: 44px;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .hero-eyebrow {
+    font-family: 'NotoSansLocal', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 5.5px;
+    color: #ffd166;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+    margin-bottom: 14px;
+  }
+  .hero-title {
+    font-family: 'NotoSerifLocal', serif;
+    font-weight: 700;
+    font-size: 66px;
+    line-height: 1.12;
+    letter-spacing: 2px;
+    color: #fffcf5;
+    text-shadow: 0 6px 26px rgba(0, 0, 0, 0.92), 0 2px 6px rgba(0, 0, 0, 0.96);
+    margin-bottom: 16px;
+  }
+  .hero-meta {
+    font-family: 'NotoSansLocal', sans-serif;
+    font-weight: 400;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: rgba(246, 242, 234, 0.92);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
+  }
+
+  /* Floating on-map callout chips (horizontally clamped inside [215, W - 215]) */
+  .map-chip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: translate(-50%, -100%);
+    padding: 9px 20px;
+    border-radius: 10px;
+    background: rgba(10, 15, 24, 0.85);
+    border: 1.5px solid rgba(255, 209, 102, 0.80);
+    text-align: center;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .map-chip .chip-name {
+    font-family: 'NotoSansLocal', sans-serif;
+    font-weight: 700;
+    font-size: 21px;
+    letter-spacing: 2px;
+    color: #fff8e6;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  }
+  .map-chip .chip-sub {
+    font-family: 'NotoSansLocal', sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    letter-spacing: 0.7px;
+    color: rgba(255, 224, 150, 0.92);
+    margin-top: 3px;
+  }
+  .map-chip.amber { border-color: rgba(245, 158, 11, 0.92); }
+  .map-chip.amber .chip-sub { color: #fcd34d; }
+  .map-chip.crimson { border-color: rgba(255, 59, 48, 0.92); }
+  .map-chip.crimson .chip-sub { color: #fca5a5; }
+  .map-chip.emerald { border-color: rgba(16, 185, 129, 0.92); }
+  .map-chip.emerald .chip-sub { color: #6ee7b7; }
+
+  /* Bottom historical milestone card (above TikTok/Reels caption safe zone) */
+  .milestone-card {
+    position: absolute;
+    bottom: 245px;
+    left: 64px;
+    right: 64px;
+    padding: 20px 28px;
+    border-radius: 14px;
+    background: rgba(8, 13, 22, 0.80);
+    border: 1px solid rgba(255, 214, 102, 0.36);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58);
+  }
+  .milestone-title {
+    font-family: 'NotoSansLocal', sans-serif;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 2.2px;
+    color: #ffd166;
+    margin-bottom: 6px;
+  }
+  .milestone-desc {
+    font-family: 'NotoSansLocal', sans-serif;
+    font-weight: 400;
+    font-size: 21px;
+    letter-spacing: 0.4px;
+    color: rgba(244, 240, 232, 0.94);
+    line-height: 1.42;
+  }
+
+  #fadeBlack {
+    position: absolute;
+    inset: 0;
+    background: #04070c;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <canvas id="mapCanvas" width="1080" height="1920"></canvas>
+  <canvas id="overlayCanvas" width="1080" height="1920"></canvas>
+  <div class="vignette"></div>
+
+  <div class="frame-corners" id="frameCorners">
+    <div class="corner c-tl"></div>
+    <div class="corner c-tr"></div>
+    <div class="corner c-bl"></div>
+    <div class="corner c-br"></div>
+  </div>
+
+  <!-- Example transitional dive label -->
+  <div class="dive-label" id="labelCountry">VIỆT NAM</div>
+
+  <!-- Example editorial hero title (add one block per chapter) -->
+  <div class="hero-block" id="heroMain">
+    <div class="hero-eyebrow" id="heroEyebrow">TỈNH / THÀNH PHỐ &nbsp;•&nbsp; VIỆT NAM</div>
+    <div class="hero-title" id="heroTitle">TÊN ĐỊA DANH</div>
+    <div class="hero-meta" id="heroMeta">MÔ TẢ NGẮN GỌN KHÔNG GẠCH NGANG</div>
+  </div>
+
+  <!-- Example floating map chip -->
+  <div class="map-chip" id="chipLandmark">
+    <div class="chip-name">ĐỊA ĐIỂM NỔI BẬT</div>
+    <div class="chip-sub">Ghi chú lịch sử</div>
+  </div>
+
+  <!-- Bottom milestone card -->
+  <div class="milestone-card" id="milestoneCard">
+    <div class="milestone-title" id="milestoneTitle"></div>
+    <div class="milestone-desc" id="milestoneDesc"></div>
+  </div>
+
+  <div id="fadeBlack"></div>
+
+  <!--
+    Generate data.js from atlases_manifest.json + audio_timeline.json:
+    window.SCENE_DATA = {
+      duration: 30.0,
+      atlases: [...],          // from atlases_manifest.json
+      polys: { ward: [...] },  // normalized Web Mercator rings from build_tile_atlases.py
+      places: {
+        start: [16.4, 106.8],
+        target: [20.1249, 105.9171],
+        landmark: [20.1269, 105.9185]
+      }
+    };
+  -->
+  <script src="./data.js"></script>
+  <script>
+  (() => {
+    const D = window.SCENE_DATA;
+    const W = 1080;
+    const H = 1920;
+
+    const mapCanvas = document.getElementById('mapCanvas');
+    const mapCtx = mapCanvas.getContext('2d', { alpha: false });
+    mapCtx.imageSmoothingEnabled = true;
+    mapCtx.imageSmoothingQuality = 'high';
+
+    const ovCanvas = document.getElementById('overlayCanvas');
+    const ovCtx = ovCanvas.getContext('2d');
+
+    const spotCanvas = document.createElement('canvas');
+    spotCanvas.width = W;
+    spotCanvas.height = H;
+    const spotCtx = spotCanvas.getContext('2d');
+
+    const elCorners = document.getElementById('frameCorners');
+    const elCountry = document.getElementById('labelCountry');
+    const elHero = document.getElementById('heroMain');
+    const elChip = document.getElementById('chipLandmark');
+    const elCard = document.getElementById('milestoneCard');
+    const elCardTitle = document.getElementById('milestoneTitle');
+    const elCardDesc = document.getElementById('milestoneDesc');
+    const elFadeBlack = document.getElementById('fadeBlack');
+
+    // Index atlases by zoom level
+    const atlasesByZ = {};
+    const atlasImages = {};
+    for (const a of D.atlases) {
+      if (!atlasesByZ[a.z]) atlasesByZ[a.z] = [];
+      atlasesByZ[a.z].push(a);
+    }
+
+    // Deterministic math helpers
+    function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+    function smoothstep(e0, e1, x) {
+      const t = clamp01((x - e0) / (e1 - e0));
+      return t * t * (3 - 2 * t);
+    }
+    function smootherstep(e0, e1, x) {
+      const t = clamp01((x - e0) / (e1 - e0));
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+    function easeOutCubic(t) { const u = clamp01(t); return 1 - Math.pow(1 - u, 3); }
+    function easeInOutCubic(t) {
+      const u = clamp01(t);
+      return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    }
+
+    function latLonToNorm(lat, lon) {
+      const x = (lon + 180) / 360;
+      const rad = lat * Math.PI / 180;
+      const y = (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2;
+      return [x, y];
+    }
+
+    // Scale-aware pan + zoom (prevents target drifting off-screen during deep dives)
+    function interpScaleAware(nA, zA, nB, zB, u) {
+      const z = zA + (zB - zA) * u;
+      let panU;
+      if (Math.abs(zB - zA) < 0.08) {
+        panU = u;
+      } else {
+        const sA = Math.pow(2, -zA);
+        const sB = Math.pow(2, -zB);
+        const sC = Math.pow(2, -z);
+        panU = Math.pow(clamp01((sA - sC) / (sA - sB)), 0.88);
+      }
+      return {
+        camNormX: nA[0] + (nB[0] - nA[0]) * panU,
+        camNormY: nA[1] + (nB[1] - nA[1]) * panU,
+        z
+      };
+    }
+
+    // Parabolic zoom-out -> glide -> zoom-in flight between two close-up landmarks
+    function interpArcFlight(nA, zA, nB, zB, zMid, u) {
+      const ue = smootherstep(0, 1, u);
+      const z = u <= 0.5
+        ? zA + (zMid - zA) * easeInOutCubic(u * 2)
+        : zMid + (zB - zMid) * easeInOutCubic((u - 0.5) * 2);
+      const panU = smootherstep(0.10, 0.90, ue);
+      return {
+        camNormX: nA[0] + (nB[0] - nA[0]) * panU,
+        camNormY: nA[1] + (nB[1] - nA[1]) * panU,
+        z
+      };
+    }
+
+    function pickCoveringAtlas(tz, cam) {
+      const list = atlasesByZ[tz];
+      if (!list || list.length === 0) return null;
+      if (list.length === 1) return list[0];
+      const worldTiles = Math.pow(2, tz);
+      const tx = cam.camNormX * worldTiles;
+      const ty = cam.camNormY * worldTiles;
+      let best = null;
+      let bestScore = -1e9;
+      for (const a of list) {
+        const mx = Math.min(tx - a.x0, a.x1 + 1 - tx);
+        const my = Math.min(ty - a.y0, a.y1 + 1 - ty);
+        const score = Math.min(mx, my);
+        if (score > bestScore) { bestScore = score; best = a; }
+      }
+      return bestScore > 0.2 ? best : null;
+    }
+
+    function drawAtlas(a, cam, alpha) {
+      const img = atlasImages[a.id];
+      if (!img) return;
+      const scale = Math.pow(2, a.z - cam.z);
+      const worldSize = 256 * Math.pow(2, a.z);
+      const cx = cam.camNormX * worldSize;
+      const cy = cam.camNormY * worldSize;
+      const sx = cx - a.x0 * 256 - (W / 2) * scale;
+      const sy = cy - a.y0 * 256 - (H / 2) * scale;
+      mapCtx.save();
+      mapCtx.globalAlpha = alpha;
+      mapCtx.drawImage(img, sx, sy, W * scale, H * scale, 0, 0, W, H);
+      mapCtx.restore();
+    }
+
+    function renderMap(cam) {
+      mapCtx.fillStyle = '#060b12';
+      mapCtx.fillRect(0, 0, W, H);
+
+      // Always draw regional z14 safety backdrop underneath high-zoom local patches
+      if (cam.z >= 14.5) {
+        const safeBase = pickCoveringAtlas(14, cam);
+        if (safeBase) drawAtlas(safeBase, cam, 1.0);
+      }
+
+      const zLo = Math.max(5, Math.min(20, Math.floor(cam.z)));
+      const zHi = Math.max(5, Math.min(20, zLo + 1));
+      const aLo = pickCoveringAtlas(zLo, cam);
+      const aHi = pickCoveringAtlas(zHi, cam);
+
+      if (!aHi && aLo) { drawAtlas(aLo, cam, 1.0); return; }
+      if (aHi && !aLo) { drawAtlas(aHi, cam, 1.0); return; }
+      if (!aLo && !aHi) {
+        for (let fz = zLo - 1; fz >= 5; fz--) {
+          const af = pickCoveringAtlas(fz, cam);
+          if (af) { drawAtlas(af, cam, 1.0); return; }
+        }
+        return;
+      }
+
+      const frac = cam.z - zLo;
+      const wHi = smoothstep(0.15, 0.85, frac);
+      if (zLo === zHi || wHi <= 0.001) drawAtlas(aLo, cam, 1.0);
+      else if (wHi >= 0.999) drawAtlas(aHi, cam, 1.0);
+      else { drawAtlas(aLo, cam, 1.0); drawAtlas(aHi, cam, wHi); }
+    }
+
+    function projectNorm(nx, ny, cam) {
+      const worldSize = 256 * Math.pow(2, cam.z);
+      return [W / 2 + (nx - cam.camNormX) * worldSize, H / 2 + (ny - cam.camNormY) * worldSize];
+    }
+
+    function projectPoly(polyNorm, cam) {
+      const worldSize = 256 * Math.pow(2, cam.z);
+      const out = new Array(polyNorm.length);
+      for (let i = 0; i < polyNorm.length; i++) {
+        out[i] = [
+          W / 2 + (polyNorm[i][0] - cam.camNormX) * worldSize,
+          H / 2 + (polyNorm[i][1] - cam.camNormY) * worldSize
+        ];
+      }
+      return out;
+    }
+
+    // Clean outside spotlight dim + translucent polygon fill (NO diagonal sheen sweep)
+    function drawSpotlightAndFill(pts, spotAlpha, fillRgb, fillAlpha, blurPx) {
+      if (spotAlpha > 0.002) {
+        spotCtx.clearRect(0, 0, W, H);
+        spotCtx.fillStyle = `rgba(4, 8, 16, ${spotAlpha.toFixed(4)})`;
+        spotCtx.fillRect(0, 0, W, H);
+        spotCtx.save();
+        spotCtx.globalCompositeOperation = 'destination-out';
+        spotCtx.filter = `blur(${blurPx}px)`;
+        spotCtx.beginPath();
+        spotCtx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) spotCtx.lineTo(pts[i][0], pts[i][1]);
+        spotCtx.closePath();
+        spotCtx.fillStyle = '#000';
+        spotCtx.fill();
+        spotCtx.restore();
+        ovCtx.drawImage(spotCanvas, 0, 0);
+      }
+
+      if (fillAlpha > 0.002) {
+        ovCtx.save();
+        ovCtx.beginPath();
+        ovCtx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ovCtx.lineTo(pts[i][0], pts[i][1]);
+        ovCtx.closePath();
+        ovCtx.fillStyle = `rgba(${fillRgb[0]}, ${fillRgb[1]}, ${fillRgb[2]}, ${fillAlpha.toFixed(4)})`;
+        ovCtx.fill();
+        ovCtx.restore();
+      }
+    }
+
+    // Self-drawing luminous boundary with dark casing, glow, crisp core, and leading spark
+    function drawSelfDrawingOutline(pts, drawU, opacity, closeTime, t, opts) {
+      if (drawU <= 0.001 || opacity <= 0.002) return;
+      const n = pts.length;
+      const exactIdx = drawU * (n - 1);
+      const lastI = Math.floor(exactIdx);
+      const rem = exactIdx - lastI;
+      let tipX = pts[lastI][0];
+      let tipY = pts[lastI][1];
+      if (lastI < n - 1 && rem > 0.0001) {
+        tipX += (pts[lastI + 1][0] - tipX) * rem;
+        tipY += (pts[lastI + 1][1] - tipY) * rem;
+      }
+
+      const tracePath = () => {
+        ovCtx.beginPath();
+        ovCtx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i <= lastI; i++) ovCtx.lineTo(pts[i][0], pts[i][1]);
+        if (lastI < n - 1 && rem > 0.0001) ovCtx.lineTo(tipX, tipY);
+        if (drawU >= 0.9999) ovCtx.closePath();
+      };
+
+      const closeFlash = t >= (closeTime - 0.28) ? Math.exp(-Math.pow((t - closeTime) / 0.28, 2)) : 0;
+      const breathe = t > closeTime ? (0.5 + 0.5 * Math.sin((t - closeTime) * 2.3)) : 0;
+
+      ovCtx.save();
+      ovCtx.globalAlpha = opacity;
+
+      // Dark outer casing for crisp readability over satellite rooftops
+      ovCtx.save();
+      tracePath();
+      ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
+      ovCtx.strokeStyle = 'rgba(18, 6, 4, 0.56)';
+      ovCtx.lineWidth = opts.casingWidth;
+      ovCtx.stroke();
+      ovCtx.restore();
+
+      // Primary glowing stroke
+      ovCtx.save();
+      tracePath();
+      ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
+      ovCtx.shadowColor = `rgba(${opts.glowRgb[0]}, ${opts.glowRgb[1]}, ${opts.glowRgb[2]}, ${(0.82 + 0.18 * closeFlash).toFixed(3)})`;
+      ovCtx.shadowBlur = opts.shadowBlur + 8 * closeFlash + 5 * breathe;
+      ovCtx.strokeStyle = opts.mainStroke;
+      ovCtx.lineWidth = opts.mainWidth + 0.8 * closeFlash;
+      ovCtx.stroke();
+      ovCtx.restore();
+
+      // Inner bright core
+      ovCtx.save();
+      tracePath();
+      ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
+      ovCtx.strokeStyle = opts.coreStroke;
+      ovCtx.lineWidth = opts.coreWidth;
+      ovCtx.stroke();
+      ovCtx.restore();
+
+      // Leading comet spark during trace
+      const sparkFade = 1 - smoothstep(closeTime - 0.05, closeTime + 0.32, t);
+      if (sparkFade > 0.01) {
+        const rOuter = opts.sparkRadius + 12 * closeFlash;
+        const sg = ovCtx.createRadialGradient(tipX, tipY, 0, tipX, tipY, rOuter);
+        sg.addColorStop(0, `rgba(255, 252, 240, ${sparkFade.toFixed(3)})`);
+        sg.addColorStop(0.30, `rgba(255, 218, 118, ${(0.90 * sparkFade).toFixed(3)})`);
+        sg.addColorStop(0.68, `rgba(${opts.glowRgb[0]}, ${opts.glowRgb[1]}, ${opts.glowRgb[2]}, ${(0.42 * sparkFade).toFixed(3)})`);
+        sg.addColorStop(1, `rgba(${opts.glowRgb[0]}, ${opts.glowRgb[1]}, ${opts.glowRgb[2]}, 0)`);
+        ovCtx.fillStyle = sg;
+        ovCtx.beginPath();
+        ovCtx.arc(tipX, tipY, rOuter, 0, Math.PI * 2);
+        ovCtx.fill();
+      }
+      ovCtx.restore();
+    }
+
+    function drawBeacon(normPt, cam, t, startT, alpha, rgb) {
+      if (alpha <= 0.01) return;
+      const [bx, by] = projectNorm(normPt[0], normPt[1], cam);
+      for (let rIdx = 0; rIdx < 2; rIdx++) {
+        const st = startT + rIdx * 0.90;
+        if (t >= st) {
+          const phase = ((t - st) % 1.9) / 1.9;
+          const radius = 10 + phase * 52;
+          const ra = Math.pow(1 - phase, 1.55) * 0.80 * alpha;
+          ovCtx.beginPath();
+          ovCtx.arc(bx, by, radius, 0, Math.PI * 2);
+          ovCtx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${ra.toFixed(3)})`;
+          ovCtx.lineWidth = 2.5;
+          ovCtx.stroke();
+        }
+      }
+      const bg = ovCtx.createRadialGradient(bx, by, 0, bx, by, 20);
+      bg.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(0.90 * alpha).toFixed(3)})`);
+      bg.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+      ovCtx.fillStyle = bg;
+      ovCtx.beginPath();
+      ovCtx.arc(bx, by, 20, 0, Math.PI * 2);
+      ovCtx.fill();
+
+      ovCtx.beginPath();
+      ovCtx.arc(bx, by, 6, 0, Math.PI * 2);
+      ovCtx.fillStyle = `rgba(255, 250, 236, ${alpha.toFixed(3)})`;
+      ovCtx.fill();
+    }
+
+    // Position floating chip with horizontal viewport clamping so nothing clips off-screen
+    function placeChip(el, normPt, cam, alpha, offsetX, offsetY) {
+      if (alpha <= 0.01) { el.style.opacity = '0'; return; }
+      const [px, py] = projectNorm(normPt[0], normPt[1], cam);
+      const clampedX = Math.max(215, Math.min(W - 215, px + (offsetX || 0)));
+      const clampedY = Math.max(240, Math.min(H - 260, py + (offsetY || -36)));
+      el.style.left = clampedX.toFixed(1) + 'px';
+      el.style.top = clampedY.toFixed(1) + 'px';
+      el.style.opacity = alpha.toFixed(3);
+    }
+
+    function setHero(el, t, tIn, tOut) {
+      const a = smoothstep(tIn, tIn + 0.65, t) * (1 - smoothstep(tOut - 0.55, tOut, t));
+      el.style.opacity = a.toFixed(3);
+      el.style.transform = `translateY(${((1 - smoothstep(tIn, tIn + 0.70, t)) * 18).toFixed(1)}px)`;
+    }
+
+    function setMilestone(t, cards) {
+      for (const c of cards) {
+        if (t >= c.in && t <= c.out) {
+          const a = smoothstep(c.in, c.in + 0.45, t) * (1 - smoothstep(c.out - 0.45, c.out, t));
+          elCardTitle.textContent = c.title;
+          elCardDesc.textContent = c.desc;
+          elCard.style.opacity = a.toFixed(3);
+          return;
+        }
+      }
+      elCard.style.opacity = '0';
+    }
+
+    // --- Customize cameraState(t) and seek(t) for your story ---
+    const N_START  = latLonToNorm(D.places.start[0], D.places.start[1]);
+    const N_TARGET = latLonToNorm(D.places.target[0], D.places.target[1]);
+
+    function cameraState(t) {
+      if (t <= 4.5) {
+        return interpScaleAware(N_START, 5.1, N_TARGET, 13.4, smootherstep(0.4, 4.5, t));
+      }
+      const u = clamp01((t - 4.5) / Math.max(1, D.duration - 4.5));
+      return { camNormX: N_TARGET[0], camNormY: N_TARGET[1], z: 13.4 + 0.25 * u };
+    }
+
+    const STYLE_CRIMSON = {
+      casingWidth: 11, mainWidth: 5.5, coreWidth: 1.9, shadowBlur: 18, sparkRadius: 30,
+      glowRgb: [255, 59, 48], mainStroke: '#ff3b30', coreStroke: 'rgba(255, 224, 150, 0.94)'
+    };
+
+    window.seek = function(t) {
+      const cam = cameraState(t);
+      renderMap(cam);
+      ovCtx.clearRect(0, 0, W, H);
+
+      elCorners.style.opacity = (smoothstep(0.6, 1.4, t) * 0.85).toFixed(3);
+      elCountry.style.opacity = (smoothstep(0.1, 0.6, t) * (1 - smoothstep(1.7, 2.3, t))).toFixed(3);
+      setHero(elHero, t, 4.6, D.duration - 0.8);
+
+      if (D.polys && D.polys.ward) {
+        const pts = projectPoly(D.polys.ward, cam);
+        const drawU = easeOutCubic(clamp01((t - 4.6) / 3.0));
+        const fillA = smoothstep(7.2, 8.2, t) * 0.16;
+        const spotA = smoothstep(4.8, 7.6, t) * 0.34;
+        drawSpotlightAndFill(pts, spotA, [255, 59, 48], fillA, 20);
+        drawSelfDrawingOutline(pts, drawU, 1.0, 7.6, t, STYLE_CRIMSON);
+      }
+
+      if (D.places && D.places.landmark) {
+        const nLm = latLonToNorm(D.places.landmark[0], D.places.landmark[1]);
+        const chipA = smoothstep(6.0, 6.8, t) * (1 - smoothstep(D.duration - 1.2, D.duration - 0.5, t));
+        drawBeacon(nLm, cam, t, 6.0, chipA, [255, 209, 102]);
+        placeChip(elChip, nLm, cam, chipA, 0, -48);
+      }
+
+      setMilestone(t, [
+        { in: 5.5, out: D.duration - 1.0, title: 'MỐC LỊCH SỬ TIÊU BIỂU', desc: 'Thay bằng nội dung khớp chính xác với lời thoại Vbee.' }
+      ]);
+
+      elFadeBlack.style.opacity = smoothstep(D.duration - 1.2, D.duration, t).toFixed(3);
+    };
+
+    // seek2mp4 waits for window.ready before capturing frame 0
+    window.ready = Promise.all([
+      document.fonts.ready,
+      ...D.atlases.map(a => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { atlasImages[a.id] = img; resolve(); };
+        img.onerror = () => reject(new Error('Failed to load atlas ' + a.src));
+        img.src = './' + a.src;
+      }))
+    ]).then(() => {
+      window.seek(0);
+    });
+  })();
+  </script>
+</body>
+</html>

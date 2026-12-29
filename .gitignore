@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+workspace/
+*.mp4
+*.m4a
+*.mp3
+*.wav
+.env
+.DS_Store
