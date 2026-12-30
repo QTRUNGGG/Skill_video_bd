@@ -1,0 +1,502 @@
+/* ============================================================================
+   LIQUID GLASS & MOBILE-FIRST PRESENTATION SYSTEM (Topic-Agnostic CSS)
+   - Default canvas: 1080x1920 (9:16 TikTok / Reels / YouTube Shorts)
+   - Optional 16:9 mode: add class="aspect-16x9" on <body>
+   - Decoupled from background rendering & blur (see cinematic-blur-backdrop)
+   ============================================================================ */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --stage-w: 1080px;
+  --stage-h: 1920px;
+  --sz-top: 200px;
+  --sz-left: 60px;
+  --sz-width: 870px;   /* 1080 - 60 left - 150 right */
+  --sz-height: 1340px; /* 1920 - 200 top - 380 bottom */
+
+  --text-primary: #ffffff;
+  --text-secondary: rgba(241, 245, 249, 0.94);
+  --text-muted: rgba(226, 232, 240, 0.85);
+  --text-shadow-lg: 0 3px 16px rgba(4, 10, 22, 0.65);
+  --text-shadow-md: 0 2px 10px rgba(4, 10, 22, 0.60);
+  --text-shadow-sm: 0 1px 8px rgba(4, 10, 22, 0.58);
+
+  --accent-cyan: #7dd3fc;
+  --accent-gold: #fcd34d;
+  --accent-emerald: #6ee7b7;
+  --accent-alert: #fca5a5;
+}
+
+body.aspect-16x9 {
+  --stage-w: 1920px;
+  --stage-h: 1080px;
+  --sz-top: 80px;
+  --sz-left: 96px;
+  --sz-width: 1728px;
+  --sz-height: 890px;
+}
+
+html, body {
+  width: var(--stage-w);
+  height: var(--stage-h);
+  overflow: hidden;
+  background: #07111e;
+  position: relative;
+  font-family: 'BeVietnamPro', 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--text-primary);
+}
+
+/* ============================================================================
+   SAFE ZONE STAGE
+   All UI cards live inside #safeStage so platform overlays never cover text.
+   ============================================================================ */
+#safeStage {
+  position: absolute;
+  top: var(--sz-top);
+  left: var(--sz-left);
+  width: var(--sz-width);
+  height: var(--sz-height);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* ============================================================================
+   TRUE TRANSLUCENT LIQUID GLASS SURFACE
+   Background visibly refracts & tints through the frosted surface.
+   ============================================================================ */
+.glass-liquid {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(214, 232, 255, 0.12) 44%,
+    rgba(10, 20, 38, 0.36) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(185%) brightness(0.84);
+  backdrop-filter: blur(26px) saturate(185%) brightness(0.84);
+  border: 1.5px solid rgba(255, 255, 255, 0.44);
+  box-shadow:
+    0 24px 64px rgba(3, 10, 24, 0.44),
+    0 6px 18px rgba(3, 10, 24, 0.24),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
+    inset 1.5px 0 1px rgba(255, 255, 255, 0.30),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.14);
+  border-radius: 34px;
+}
+
+.glass-liquid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    165deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.05) 26%,
+    rgba(255, 255, 255, 0.0) 52%
+  );
+  pointer-events: none;
+}
+
+.glass-liquid > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ============================================================================
+   COMPONENT 1: HERO TITLE CARD (Layout A — Opener / Pivot / Outro)
+   ============================================================================ */
+#topHeader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+#heroTitleBox {
+  width: 100%;
+  max-width: 870px;
+  padding: 28px 34px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+#heroTitleBox .hero-kicker {
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent-cyan);
+  text-shadow: var(--text-shadow-md);
+  margin-bottom: 10px;
+}
+#heroTitleBox.alert .hero-kicker { color: var(--accent-alert); }
+#heroTitleBox.gold .hero-kicker { color: var(--accent-gold); }
+#heroTitleBox.emerald .hero-kicker { color: var(--accent-emerald); }
+
+#heroTitleBox .hero-h1 {
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.8px;
+  color: var(--text-primary);
+  text-shadow: var(--text-shadow-lg);
+  margin-bottom: 12px;
+}
+
+#heroTitleBox .hero-sub {
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--text-secondary);
+  text-shadow: var(--text-shadow-md);
+}
+
+/* ============================================================================
+   COMPONENT 2 & 3: BOTTOM DATA / KPI / CHART / STACK CARD (Layout B)
+   ============================================================================ */
+#dataCard {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  max-width: 870px;
+  padding: 32px 36px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.card-tag {
+  display: inline-block;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(125, 211, 252, 0.42);
+  padding: 8px 18px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+  text-shadow: var(--text-shadow-sm);
+}
+.card-tag.gold {
+  color: #fef3c7;
+  background: rgba(245, 158, 11, 0.26);
+  border-color: rgba(252, 211, 77, 0.45);
+}
+.card-tag.alert {
+  color: #fee2e2;
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(252, 165, 165, 0.45);
+}
+.card-tag.emerald {
+  color: #d1fae5;
+  background: rgba(16, 185, 129, 0.26);
+  border-color: rgba(110, 231, 183, 0.45);
+}
+
+.card-title {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.16;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  letter-spacing: -0.5px;
+  text-shadow: var(--text-shadow-lg);
+}
+
+.card-desc {
+  font-size: 35px;
+  font-weight: 500;
+  line-height: 1.34;
+  color: var(--text-secondary);
+  text-shadow: var(--text-shadow-md);
+}
+
+/* KPI Count-Up Row */
+.kpi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 6px 0 22px;
+}
+
+.kpi-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpi-big {
+  font-size: 94px;
+  font-weight: 800;
+  line-height: 1.0;
+  letter-spacing: -2.5px;
+  color: var(--accent-cyan);
+  font-variant-numeric: tabular-nums;
+  text-shadow: var(--text-shadow-lg);
+}
+.kpi-big.gold { color: var(--accent-gold); }
+.kpi-big.alert { color: var(--accent-alert); }
+.kpi-big.emerald { color: var(--accent-emerald); }
+
+.kpi-unit {
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-shadow: var(--text-shadow-md);
+}
+
+.kpi-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 22px;
+  padding: 16px 24px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: right;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-shadow: var(--text-shadow-md);
+}
+
+/* Animated Horizontal Bar Chart (Strict Single-Line Guard) */
+.chart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 12px;
+}
+
+.chart-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 34px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-shadow: var(--text-shadow-md);
+}
+
+.chart-val {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-shadow: var(--text-shadow-md);
+}
+
+.chart-track {
+  width: 100%;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.chart-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9 0%, #7dd3fc 100%);
+}
+.chart-fill.gold { background: linear-gradient(90deg, #f59e0b 0%, #fde68a 100%); }
+.chart-fill.slate { background: linear-gradient(90deg, #94a3b8 0%, #e2e8f0 100%); }
+.chart-fill.emerald { background: linear-gradient(90deg, #10b981 0%, #6ee7b7 100%); }
+.chart-fill.alert { background: linear-gradient(90deg, #ef4444 0%, #fca5a5 100%); }
+
+/* Compact Vertical Stack List */
+.stack-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.stack-item {
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 22px;
+  padding: 18px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.stack-label {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+  text-shadow: var(--text-shadow-md);
+}
+
+.stack-meta {
+  font-size: 29px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-shadow: var(--text-shadow-md);
+}
+.stack-meta.alert { color: var(--accent-alert); }
+.stack-meta.gold { color: var(--accent-gold); }
+.stack-meta.emerald { color: var(--accent-emerald); }
+
+.card-source {
+  margin-top: 18px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+  text-shadow: var(--text-shadow-sm);
+}
+
+/* ============================================================================
+   COMPONENT 4: PHOTO-IN-GLASS DOCUMENTARY CARD (Layout C)
+   ============================================================================ */
+#photoCard {
+  position: absolute;
+  top: 72px;
+  left: 0;
+  width: 100%;
+  max-width: 870px;
+  padding: 22px;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+body.aspect-16x9 #photoCard {
+  top: 50%;
+  left: 50%;
+  max-width: 1120px;
+}
+
+.photo-viewport {
+  position: relative;
+  width: 100%;
+  height: 700px;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0f172a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.30);
+}
+
+body.aspect-16x9 .photo-viewport {
+  height: 460px;
+}
+
+#photoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  will-change: transform;
+}
+
+.photo-chip {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: rgba(12, 22, 40, 0.56);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  border: 1.5px solid rgba(255, 255, 255, 0.48);
+  font-size: 25px;
+  font-weight: 800;
+  color: var(--text-primary);
+  text-shadow: var(--text-shadow-sm);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.photo-footer {
+  padding: 26px 14px 12px;
+}
+
+.photo-title {
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.16;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+  letter-spacing: -0.5px;
+  text-shadow: var(--text-shadow-lg);
+}
+
+.photo-desc {
+  font-size: 35px;
+  font-weight: 500;
+  line-height: 1.32;
+  color: var(--text-secondary);
+  text-shadow: var(--text-shadow-md);
+}
+
+.photo-stat-strip {
+  display: flex;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.photo-stat-box {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 20px;
+  padding: 14px 18px;
+}
+
+.photo-stat-num {
+  font-size: 42px;
+  font-weight: 800;
+  color: var(--accent-cyan);
+  line-height: 1.05;
+  text-shadow: var(--text-shadow-md);
+}
+.photo-stat-num.gold { color: var(--accent-gold); }
+.photo-stat-num.alert { color: var(--accent-alert); }
+.photo-stat-num.emerald { color: var(--accent-emerald); }
+
+.photo-stat-lbl {
+  font-size: 25px;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.90);
+  margin-top: 4px;
+  text-shadow: var(--text-shadow-sm);
+}
+
+/* Opening / Closing Fade Curtain */
+#fadeBlack {
+  position: absolute;
+  inset: 0;
+  background: #040912;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 50;
+}

@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 2 — Skill: cinematic-blur-backdrop</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .stage-frame {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #07111e;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    /* Layer 2: Cinematic Vignette from blur-layers.css */
+    .cinematic-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background:
+        radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 50%, rgba(5, 12, 24, 0.44) 100%),
+        linear-gradient(
+          180deg,
+          rgba(5, 12, 24, 0.44) 0%,
+          rgba(5, 12, 24, 0) 18%,
+          rgba(5, 12, 24, 0) 76%,
+          rgba(5, 12, 24, 0.52) 100%
+        );
+      transition: opacity 0.2s ease;
+    }
+
+    /* Minimal neutral focus subject (NOT Liquid Glass — keeps focus 100% on Blur skill) */
+    .focus-subject {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 266px;
+      padding: 20px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #0f172a;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      z-index: 20;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .btn-pill {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-pill.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+          Skill 2 • Độc lập với bản đồ &amp; thẻ kính lỏng
+        </div>
+        <h1 class="text-xl font-bold mt-0.5">Demo: <code>cinematic-blur-backdrop</code></h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnAuto" class="btn-pill active">Chạy tự động Rack-Focus</button>
+        <button id="btnVignette" class="btn-pill active">Vignette: BẬT</button>
+        <button id="btnOvFade" class="btn-pill active">Auto-Fade Overlay: BẬT</button>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+      <!-- Live 60fps Offscreen Blur Viewport -->
+      <div class="mx-auto lg:mx-0">
+        <div class="stage-frame">
+          <canvas id="mainCanvas" width="360" height="640" class="absolute inset-0 w-full h-full block"></canvas>
+          <canvas id="overlayCanvas" width="360" height="640" class="absolute inset-0 w-full h-full block pointer-events-none" style="z-index:5;"></canvas>
+          <div id="vignetteLayer" class="cinematic-vignette"></div>
+
+          <!-- Neutral spotlight subject to demonstrate depth separation -->
+          <div id="focusSubject" class="focus-subject" style="transform:translate(-50%,-50%) scale(0.95);opacity:0;">
+            <div class="text-[11px] font-bold uppercase tracking-widest text-sky-600 mb-1">
+              RACK-FOCUS SPOTLIGHT
+            </div>
+            <div class="text-[17px] font-extrabold leading-snug mb-1.5">
+              Tiền cảnh sắc nét nổi bật trên nền Bokeh 1/4-Res
+            </div>
+            <div class="text-[12px] text-slate-600 leading-relaxed">
+              Lớp đường nét nền tự hạ <code>ovFactor = 1 − focusAlpha</code> để không bao giờ bị lẫn nét vào tiền cảnh.
+            </div>
+          </div>
+
+          <!-- Live HUD badge inside preview -->
+          <div class="absolute bottom-3 left-3 right-3 z-30 flex justify-between text-[11px] font-mono px-2.5 py-1.5 rounded-lg"
+               style="background:rgba(4,10,22,0.72);color:#e2e8f0;border:1px solid rgba(255,255,255,0.16);">
+            <span id="hudFocus">focusAlpha: 0.00</span>
+            <span id="hudOv">ovFactor: 1.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls & Live 1/4-Res Buffer Inspector -->
+      <div class="flex-1 min-w-0 space-y-4 w-full">
+        <!-- Rack Focus Control -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              1. Kéo tay chuyển nét (Rack-Focus Alpha)
+            </span>
+            <span id="valFocus" class="font-mono text-xs font-bold tabular-nums">0%</span>
+          </div>
+          <input id="slFocus" type="range" min="0" max="100" value="0" class="w-full accent-[var(--primary)]" />
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Kéo thanh này từ <b>0% (sắc nét)</b> sang <b>100% (mờ Bokeh)</b> để xem nền mượt ra và các đường vector lớp 1B tự mờ biến mất theo đúng công thức <code>ovFactor = 1 − focusAlpha</code>.
+          </p>
+        </div>
+
+        <!-- Optical Parameters -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+            2. Tinh chỉnh thông số quang học (CinematicBlurEngine)
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>Bán kính Blur @ 1/4-Res (mặc định 4.5px ≈ 18px quang học)</span>
+                <span id="valRad" class="font-mono font-bold tabular-nums">4.5 px</span>
+              </div>
+              <input id="slRad" type="range" min="1" max="10" step="0.5" value="4.5" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>Độ sáng nền khi Blur — <code>brightness</code> (mặc định 0.84)</span>
+                <span id="valBri" class="font-mono font-bold tabular-nums">0.84</span>
+              </div>
+              <input id="slBri" type="range" min="0.50" max="1.10" step="0.02" value="0.84" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>Độ bão hòa màu — <code>saturate</code> (mặc định 1.18)</span>
+                <span id="valSat" class="font-mono font-bold tabular-nums">1.18</span>
+              </div>
+              <input id="slSat" type="range" min="0.70" max="1.60" step="0.02" value="1.18" class="w-full accent-[var(--primary)]" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Offscreen 1/4-Res Buffer Peek -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex items-center gap-4">
+          <canvas id="miniBufferView" width="90" height="160"
+                  class="rounded-xl border border-[var(--border)] shrink-0 bg-slate-950"
+                  style="width:72px;height:128px;"></canvas>
+          <div class="text-xs space-y-1.5 min-w-0">
+            <div class="font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+              3. Bộ đệm Offscreen 1/4 độ phân giải (trực tiếp)
+            </div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">
+              Thay vì chạy <code>filter: blur()</code> trên <code>1080×1920</code> (2,07 triệu pixel/frame), engine thu nhỏ xuống <code>270×480</code> (129k pixel — ít hơn <b>16 lần</b>), blur siêu mượt rồi phóng mượt lại lên khung chính, giúp tốc độ render 60fps nhanh hơn <b>4–6 lần</b> mà không hề bị rỗ hay viền đen.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const W = 360, H = 640;
+    const mainCanvas = document.getElementById('mainCanvas');
+    const mainCtx = mainCanvas.getContext('2d', { alpha: false });
+    const ovCanvas = document.getElementById('overlayCanvas');
+    const ovCtx = ovCanvas.getContext('2d');
+    const miniView = document.getElementById('miniBufferView');
+    const miniCtx = miniView.getContext('2d');
+
+    // Exact CinematicBlurEngine 1/4-res offscreen buffer (90x160 for 360x640 preview)
+    const blurCanvas = document.createElement('canvas');
+    blurCanvas.width = 90;
+    blurCanvas.height = 160;
+    const blurCtx = blurCanvas.getContext('2d', { alpha: false });
+    blurCtx.imageSmoothingEnabled = true;
+
+    let autoMode = true;
+    let vignetteOn = true;
+    let ovFadeOn = true;
+    let manualFocus = 0;
+    let blurRadius = 4.5;
+    let blurBright = 0.84;
+    let blurSat = 1.18;
+
+    const clamp01 = x => Math.max(0, Math.min(1, x));
+    const smoothstep = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+
+    // Draw rich, crisp high-frequency geometric scene on Layer 1 so sharp vs bokeh is immediately obvious
+    function drawSharpScene(t) {
+      const g = mainCtx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#0b1d36');
+      g.addColorStop(0.5, '#133a5e');
+      g.addColorStop(1, '#091628');
+      mainCtx.fillStyle = g;
+      mainCtx.fillRect(0, 0, W, H);
+
+      // Crisp illuminated architectural / city-lights bokeh orbs + sharp blocks
+      const items = [
+        { x: 75, y: 140, r: 28, c: '#38bdf8' },
+        { x: 265, y: 170, r: 36, c: '#fbbf24' },
+        { x: 140, y: 310, r: 44, c: '#34d399' },
+        { x: 280, y: 420, r: 34, c: '#f472b6' },
+        { x: 95, y: 490, r: 40, c: '#f59e0b' },
+        { x: 210, y: 540, r: 26, c: '#7dd3fc' },
+      ];
+      items.forEach((it, idx) => {
+        const dx = Math.sin(t * 0.8 + idx) * 18;
+        const dy = Math.cos(t * 0.65 + idx * 1.4) * 14;
+        mainCtx.beginPath();
+        mainCtx.arc(it.x + dx, it.y + dy, it.r, 0, Math.PI * 2);
+        mainCtx.fillStyle = it.c;
+        mainCtx.fill();
+        mainCtx.lineWidth = 2;
+        mainCtx.strokeStyle = 'rgba(255,255,255,0.65)';
+        mainCtx.stroke();
+      });
+
+      // Crisp high-frequency diagonal lines to showcase smooth Gaussian anti-aliasing
+      mainCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+      mainCtx.lineWidth = 1.5;
+      const shift = (t * 18) % 36;
+      for (let i = -H; i < W + H; i += 36) {
+        mainCtx.beginPath();
+        mainCtx.moveTo(i + shift, 0);
+        mainCtx.lineTo(i + shift - 220, H);
+        mainCtx.stroke();
+      }
+    }
+
+    // Layer 1B: Crisp vector callouts & connecting paths (fades via ovFactor = 1 - focusAlpha)
+    function drawBackgroundOverlay(t, ovAlpha) {
+      ovCtx.clearRect(0, 0, W, H);
+      if (ovAlpha <= 0.01) return;
+      ovCtx.save();
+      ovCtx.globalAlpha = ovAlpha;
+
+      // Vector path
+      ovCtx.beginPath();
+      ovCtx.moveTo(75, 140);
+      ovCtx.lineTo(140, 310);
+      ovCtx.lineTo(280, 420);
+      ovCtx.lineTo(95, 490);
+      ovCtx.strokeStyle = '#7dd3fc';
+      ovCtx.lineWidth = 3;
+      ovCtx.stroke();
+
+      // Callout tags
+      const tags = [
+        [85, 118, 'NODE A • SHARP LAYER 1B'],
+        [152, 292, 'VECTOR PATH'],
+        [105, 518, 'AUTO-FADES ON RACK FOCUS'],
+      ];
+      tags.forEach(([x, y, txt]) => {
+        ovCtx.fillStyle = 'rgba(10, 20, 38, 0.78)';
+        ovCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ovCtx.lineWidth = 1;
+        ovCtx.beginPath();
+        ovCtx.roundRect(x, y, 165, 24, 8);
+        ovCtx.fill();
+        ovCtx.stroke();
+        ovCtx.fillStyle = '#ffffff';
+        ovCtx.font = '700 10px system-ui, sans-serif';
+        ovCtx.fillText(txt, x + 8, y + 15);
+      });
+      ovCtx.restore();
+    }
+
+    const slFocus = document.getElementById('slFocus');
+    const valFocus = document.getElementById('valFocus');
+    const focusSubject = document.getElementById('focusSubject');
+    const hudFocus = document.getElementById('hudFocus');
+    const hudOv = document.getElementById('hudOv');
+
+    function tick(now) {
+      const t = now * 0.001;
+      let focusAlpha = manualFocus;
+      if (autoMode) {
+        // 6-second optical rack-focus cycle: sharp 1.5s -> rack in 0.6s -> hold blurred 2.3s -> rack out 0.6s -> sharp 1.0s
+        const cyc = t % 6.0;
+        const inA = smoothstep(1.5, 2.1, cyc);
+        const outA = 1 - smoothstep(4.4, 5.0, cyc);
+        focusAlpha = inA * outA;
+        slFocus.value = Math.round(focusAlpha * 100);
+        valFocus.textContent = Math.round(focusAlpha * 100) + '%';
+      }
+
+      // 1. Render sharp Layer 1
+      drawSharpScene(t);
+
+      // 2. Apply 1/4-Res Offscreen Gaussian Blur Engine
+      if (focusAlpha > 0.02) {
+        const r = (blurRadius * focusAlpha).toFixed(2);
+        blurCtx.filter = `blur(${r}px) brightness(${blurBright.toFixed(2)}) saturate(${blurSat.toFixed(2)})`;
+        blurCtx.drawImage(mainCanvas, 0, 0, 90, 160);
+        blurCtx.filter = 'none';
+
+        mainCtx.save();
+        mainCtx.globalAlpha = focusAlpha;
+        mainCtx.drawImage(blurCanvas, 0, 0, W, H);
+        mainCtx.restore();
+      } else {
+        blurCtx.drawImage(mainCanvas, 0, 0, 90, 160);
+      }
+      miniCtx.drawImage(blurCanvas, 0, 0, 90, 160);
+
+      // 3. Inverse Layer 1B overlay visibility
+      const ovFactor = ovFadeOn ? (1 - focusAlpha) : 1.0;
+      drawBackgroundOverlay(t, ovFactor);
+
+      // 4. Spotlight subject tracks rack-focus alpha
+      focusSubject.style.opacity = focusAlpha.toFixed(3);
+      focusSubject.style.transform = `translate(-50%, -50%) scale(${(0.94 + 0.06 * focusAlpha).toFixed(4)})`;
+
+      hudFocus.textContent = `focusAlpha: ${focusAlpha.toFixed(2)}`;
+      hudOv.textContent = `ovFactor: ${ovFactor.toFixed(2)}`;
+
+      requestAnimationFrame(tick);
+    }
+
+    const btnAuto = document.getElementById('btnAuto');
+    btnAuto.addEventListener('click', () => {
+      autoMode = !autoMode;
+      btnAuto.classList.toggle('active', autoMode);
+    });
+
+    slFocus.addEventListener('input', () => {
+      autoMode = false;
+      btnAuto.classList.remove('active');
+      manualFocus = slFocus.value / 100;
+      valFocus.textContent = slFocus.value + '%';
+    });
+
+    document.getElementById('slRad').addEventListener('input', e => {
+      blurRadius = parseFloat(e.target.value);
+      document.getElementById('valRad').textContent = blurRadius.toFixed(1) + ' px';
+    });
+    document.getElementById('slBri').addEventListener('input', e => {
+      blurBright = parseFloat(e.target.value);
+      document.getElementById('valBri').textContent = blurBright.toFixed(2);
+    });
+    document.getElementById('slSat').addEventListener('input', e => {
+      blurSat = parseFloat(e.target.value);
+      document.getElementById('valSat').textContent = blurSat.toFixed(2);
+    });
+
+    const btnVignette = document.getElementById('btnVignette');
+    btnVignette.addEventListener('click', () => {
+      vignetteOn = !vignetteOn;
+      btnVignette.classList.toggle('active', vignetteOn);
+      btnVignette.textContent = vignetteOn ? 'Vignette: BẬT' : 'Vignette: TẮT';
+      document.getElementById('vignetteLayer').style.opacity = vignetteOn ? '1' : '0';
+    });
+
+    const btnOvFade = document.getElementById('btnOvFade');
+    btnOvFade.addEventListener('click', () => {
+      ovFadeOn = !ovFadeOn;
+      btnOvFade.classList.toggle('active', ovFadeOn);
+      btnOvFade.textContent = ovFadeOn ? 'Auto-Fade Overlay: BẬT' : 'Auto-Fade Overlay: TẮT';
+    });
+
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

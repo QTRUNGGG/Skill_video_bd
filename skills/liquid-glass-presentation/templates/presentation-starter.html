@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Liquid Glass Presentation Starter (9:16 • 60fps)</title>
+  <link rel="stylesheet" href="./liquid-glass.css" />
+  <style>
+    /* Minimal abstract moving backdrop so this starter runs standalone
+       with zero map/video dependencies. Replace #bgCanvas with any video,
+       photo, WebGL, or map layer. */
+    #bgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas" width="1080" height="1920"></canvas>
+
+  <div id="safeStage">
+    <!-- Layout A: Hero Title Card -->
+    <div id="topHeader">
+      <div id="heroTitleBox" class="glass-liquid">
+        <div class="hero-kicker" id="heroKicker"></div>
+        <div class="hero-h1" id="heroH1"></div>
+        <div class="hero-sub" id="heroSub"></div>
+      </div>
+    </div>
+
+    <!-- Layout B: KPI / Animated Bar Chart / Stack Card -->
+    <div id="dataCard" class="glass-liquid"></div>
+
+    <!-- Layout C: Photo-in-Glass Documentary Card -->
+    <div id="photoCard" class="glass-liquid">
+      <div class="photo-viewport">
+        <img id="photoImg" alt="Visual illustration" />
+        <div class="photo-chip" id="photoChip"></div>
+      </div>
+      <div class="photo-footer">
+        <div class="photo-title" id="photoTitle"></div>
+        <div class="photo-desc" id="photoDesc"></div>
+        <div class="photo-stat-strip" id="photoStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fadeBlack"></div>
+
+  <script>
+  (function() {
+    const W = 1080, H = 1920;
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+
+    const elHeroBox = document.getElementById('heroTitleBox');
+    const elHeroKicker = document.getElementById('heroKicker');
+    const elHeroH1 = document.getElementById('heroH1');
+    const elHeroSub = document.getElementById('heroSub');
+    const elDataCard = document.getElementById('dataCard');
+    const elPhotoCard = document.getElementById('photoCard');
+    const elPhotoImg = document.getElementById('photoImg');
+    const elPhotoChip = document.getElementById('photoChip');
+    const elPhotoTitle = document.getElementById('photoTitle');
+    const elPhotoDesc = document.getElementById('photoDesc');
+    const elPhotoStats = document.getElementById('photoStats');
+    const elFadeBlack = document.getElementById('fadeBlack');
+
+    const clamp01 = x => Math.max(0, Math.min(1, x));
+    const smoothstep = (a, b, x) => {
+      const u = clamp01((x - a) / (b - a));
+      return u * u * (3 - 2 * u);
+    };
+    const easeOutCubic = u => 1 - Math.pow(1 - clamp01(u), 3);
+
+    // Replace window.PRESENTATION_DATA with your own external data.js
+    const D = window.PRESENTATION_DATA || {
+      duration: 24.0,
+      scenes: [
+        {
+          id: 's1_hero', start: 0.0, end: 6.0, layout: 'A',
+          hero: {
+            kicker: 'OPENING HOOK',
+            h1: 'LIQUID GLASS PRESENTATION',
+            sub: 'Translucent refraction, crisp typography & 9:16 Safe Zone',
+            cls: 'gold'
+          }
+        },
+        {
+          id: 's2_kpi', start: 6.0, end: 12.0, layout: 'B',
+          card: {
+            type: 'kpi_bar',
+            tag: 'KEY METRIC COMPARISON',
+            tag_cls: 'gold',
+            title: 'Big KPI count-up + single-line bars',
+            kpi: { from: 0, to: 84.5, decimals: 1, suffix: '%', unit: 'Conversion uplift', badge: 'Top quartile\n(2026)' },
+            bars: [
+              { label: 'Option A (High velocity)', val: 84.5, max: 100, text: '84,5%', cls: 'gold' },
+              { label: 'Baseline benchmark', val: 42.0, max: 100, text: '42,0%', cls: 'slate' }
+            ],
+            source: 'Source: Replace with verified citation'
+          }
+        },
+        {
+          id: 's3_stack', start: 12.0, end: 18.0, layout: 'B',
+          card: {
+            type: 'stack',
+            tag: 'KEY TAKEAWAYS',
+            tag_cls: 'emerald',
+            title: 'Structured 3-row breakdown',
+            items: [
+              { label: 'Clear contrast over moving video or imagery', meta: 'Readable', cls: 'cyan' },
+              { label: 'Staggered entrance synced to narration', meta: '60 fps', cls: 'gold' },
+              { label: 'Zero platform UI overlap on mobile feeds', meta: 'Safe Zone', cls: 'emerald' }
+            ],
+            source: 'Source: Presentation System Spec'
+          }
+        },
+        {
+          id: 's4_bars', start: 18.0, end: 24.0, layout: 'B',
+          card: {
+            type: 'bars',
+            tag: 'RANKING BREAKDOWN',
+            tag_cls: 'alert',
+            title: 'Staggered multi-row bar chart',
+            bars: [
+              { label: '#1 Segment Alpha', val: 92, max: 100, text: '92 pts', cls: 'gold' },
+              { label: '#2 Segment Beta', val: 76, max: 100, text: '76 pts', cls: 'cyan' },
+              { label: '#3 Segment Gamma', val: 54, max: 100, text: '54 pts', cls: 'emerald' }
+            ],
+            source: 'Source: Sample Benchmark Dataset'
+          }
+        }
+      ]
+    };
+
+    // Simple moving abstract aurora backdrop to showcase true glass refraction
+    function renderAbstractBackdrop(t) {
+      const g = bgCtx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#0a192f');
+      g.addColorStop(0.5, '#132a4a');
+      g.addColorStop(1, '#081221');
+      bgCtx.fillStyle = g;
+      bgCtx.fillRect(0, 0, W, H);
+
+      const blobs = [
+        { x: W * (0.3 + 0.22 * Math.sin(t * 0.45)), y: H * 0.32, r: 460, c: 'rgba(14, 165, 233, 0.48)' },
+        { x: W * (0.72 + 0.20 * Math.cos(t * 0.35)), y: H * 0.68, r: 520, c: 'rgba(245, 158, 11, 0.40)' },
+        { x: W * (0.45 + 0.25 * Math.sin(t * 0.28 + 1.5)), y: H * 0.80, r: 440, c: 'rgba(16, 185, 129, 0.34)' }
+      ];
+      for (const b of blobs) {
+        const rg = bgCtx.createRadialGradient(b.x, b.y, 10, b.x, b.y, b.r);
+        rg.addColorStop(0, b.c);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        bgCtx.fillStyle = rg;
+        bgCtx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function findScene(t) {
+      for (let i = 0; i < D.scenes.length; i++) {
+        const sc = D.scenes[i];
+        const nextStart = (i + 1 < D.scenes.length) ? D.scenes[i + 1].start : D.duration;
+        if (t < nextStart || i === D.scenes.length - 1) return { sc, segEnd: nextStart };
+      }
+      return { sc: D.scenes[0], segEnd: D.scenes[0].end };
+    }
+
+    let builtCardId = '';
+    function ensureDataCardDOM(sc) {
+      if (builtCardId === sc.id) return;
+      builtCardId = sc.id;
+      const card = sc.card;
+      const tagCls = card.tag_cls ? ' ' + card.tag_cls : '';
+      let html = `<div class="card-tag${tagCls}">${card.tag}</div><div class="card-title">${card.title}</div>`;
+
+      if (card.type === 'kpi_bar') {
+        const k = card.kpi;
+        html += `<div class="kpi-row">
+          <div class="kpi-left">
+            <div class="kpi-big ${k.cls || ''}" id="kpiBigVal">0${k.suffix}</div>
+            <div class="kpi-unit">${k.unit}</div>
+          </div>
+          <div class="kpi-badge">${k.badge.replace('\n', '<br/>')}</div>
+        </div><div class="chart-list">`;
+        card.bars.forEach((b, i) => {
+          html += `<div class="chart-row">
+            <div class="chart-head"><span>${b.label}</span><span class="chart-val">${b.text}</span></div>
+            <div class="chart-track"><div class="chart-fill ${b.cls}" id="barFill_${i}" style="width:0%"></div></div>
+          </div>`;
+        });
+        html += `</div>`;
+      } else if (card.type === 'bars') {
+        html += `<div class="chart-list">`;
+        card.bars.forEach((b, i) => {
+          html += `<div class="chart-row">
+            <div class="chart-head"><span>${b.label}</span><span class="chart-val">${b.text}</span></div>
+            <div class="chart-track"><div class="chart-fill ${b.cls}" id="barFill_${i}" style="width:0%"></div></div>
+          </div>`;
+        });
+        html += `</div>`;
+      } else if (card.type === 'stack') {
+        html += `<div class="stack-grid">`;
+        card.items.forEach((it, i) => {
+          html += `<div class="stack-item" id="stackItem_${i}" style="opacity:0">
+            <div class="stack-label">${it.label}</div>
+            <div class="stack-meta ${it.cls || ''}">${it.meta}</div>
+          </div>`;
+        });
+        html += `</div>`;
+      }
+      if (card.source) html += `<div class="card-source">${card.source}</div>`;
+      elDataCard.innerHTML = html;
+    }
+
+    function renderDataCard(sc, localT, alpha) {
+      const card = sc.card;
+      if (!card || alpha <= 0.01) { elDataCard.style.opacity = '0'; return; }
+      ensureDataCardDOM(sc);
+      const enterU = easeOutCubic(clamp01(localT / 0.55));
+      const barU = easeOutCubic(clamp01((localT - 0.35) / 1.45));
+      const countU = easeOutCubic(clamp01((localT - 0.20) / 1.65));
+
+      elDataCard.style.opacity = alpha.toFixed(3);
+      elDataCard.style.transform = `translateY(${((1 - enterU) * 44).toFixed(1)}px) scale(${(0.96 + 0.04 * enterU).toFixed(4)})`;
+
+      if (card.type === 'kpi_bar') {
+        const k = card.kpi;
+        const val = k.from + (k.to - k.from) * countU;
+        const formatted = k.decimals > 0 ? val.toFixed(k.decimals).replace('.', ',') : Math.round(val).toLocaleString('vi-VN');
+        const elK = document.getElementById('kpiBigVal');
+        if (elK) elK.textContent = formatted + k.suffix;
+        card.bars.forEach((b, i) => {
+          const elB = document.getElementById('barFill_' + i);
+          if (elB) elB.style.width = (clamp01((b.val / b.max) * barU) * 100).toFixed(2) + '%';
+        });
+      } else if (card.type === 'bars') {
+        card.bars.forEach((b, i) => {
+          const biU = easeOutCubic(clamp01((localT - 0.25 - i * 0.14) / 1.15));
+          const elB = document.getElementById('barFill_' + i);
+          if (elB) elB.style.width = (clamp01((b.val / b.max) * biU) * 100).toFixed(2) + '%';
+        });
+      } else if (card.type === 'stack') {
+        card.items.forEach((_, i) => {
+          const itemA = smoothstep(0.15 + i * 0.22, 0.55 + i * 0.22, localT);
+          const elS = document.getElementById('stackItem_' + i);
+          if (elS) {
+            elS.style.opacity = itemA.toFixed(3);
+            elS.style.transform = `translateY(${((1 - itemA) * 14).toFixed(1)}px)`;
+          }
+        });
+      }
+    }
+
+    let builtPhotoId = '';
+    function renderPhotoCard(sc, localT, dur, alpha) {
+      const pc = sc.photo_card;
+      if (!pc || alpha <= 0.01) { elPhotoCard.style.opacity = '0'; return; }
+      const enterU = easeOutCubic(clamp01(localT / 0.55));
+      const kbScale = 1.0 + 0.065 * clamp01(localT / Math.max(1, dur));
+      elPhotoCard.style.opacity = alpha.toFixed(3);
+      elPhotoCard.style.transform = `translateY(${((1 - enterU) * 34).toFixed(1)}px) scale(${(0.965 + 0.035 * enterU).toFixed(4)})`;
+
+      if (builtPhotoId !== sc.id) {
+        builtPhotoId = sc.id;
+        elPhotoImg.src = pc.src;
+        elPhotoChip.textContent = pc.chip || '';
+        elPhotoTitle.textContent = pc.title || '';
+        elPhotoDesc.textContent = pc.desc || '';
+        elPhotoStats.innerHTML = (pc.stats || []).map((st, i) => `
+          <div class="photo-stat-box" id="pstat_${i}" style="opacity:0">
+            <div class="photo-stat-num ${st.cls || ''}">${st.num}</div>
+            <div class="photo-stat-lbl">${st.lbl}</div>
+          </div>`).join('');
+      }
+      elPhotoImg.style.transform = `scale(${kbScale.toFixed(4)})`;
+      (pc.stats || []).forEach((_, i) => {
+        const elSt = document.getElementById('pstat_' + i);
+        if (elSt) elSt.style.opacity = smoothstep(0.35 + i * 0.25, 0.85 + i * 0.25, localT).toFixed(3);
+      });
+    }
+
+    const TIME_OFFSET = parseFloat(new URLSearchParams(window.location.search).get('offset') || '0') || 0;
+
+    window.seek = function(rawT) {
+      const t = rawT + TIME_OFFSET;
+      const { sc, segEnd } = findScene(t);
+      const dur = Math.max(0.5, segEnd - sc.start);
+      const localT = Math.max(0, t - sc.start);
+      const inA = smoothstep(0.0, 0.42, localT);
+      const outA = 1 - smoothstep(Math.max(0.5, dur - 0.35), dur, localT);
+      const sceneA = inA * outA;
+
+      renderAbstractBackdrop(t);
+
+      if (sc.hero) {
+        const hIn = easeOutCubic(clamp01(localT / 0.55));
+        const hOut = 1 - smoothstep(Math.max(1.2, dur - 0.45), dur, localT);
+        elHeroBox.className = 'glass-liquid' + (sc.hero.cls ? ' ' + sc.hero.cls : '');
+        elHeroBox.style.opacity = (hIn * hOut).toFixed(3);
+        elHeroBox.style.transform = `translateY(${((1 - hIn) * 26).toFixed(1)}px)`;
+        elHeroKicker.textContent = sc.hero.kicker || '';
+        elHeroH1.textContent = sc.hero.h1 || '';
+        elHeroSub.textContent = sc.hero.sub || '';
+      } else {
+        elHeroBox.style.opacity = '0';
+      }
+
+      renderDataCard(sc, localT, sc.layout === 'B' ? sceneA : 0);
+      renderPhotoCard(sc, localT, dur, sc.layout === 'C' ? sceneA : 0);
+
+      const openFade = 1 - smoothstep(0.0, 0.45, t);
+      const closeFade = smoothstep(D.duration - 1.0, D.duration, t);
+      elFadeBlack.style.opacity = Math.max(openFade, closeFade).toFixed(3);
+    };
+
+    window.ready = document.fonts.ready.then(() => window.seek(0));
+  })();
+  </script>
+</body>
+</html>

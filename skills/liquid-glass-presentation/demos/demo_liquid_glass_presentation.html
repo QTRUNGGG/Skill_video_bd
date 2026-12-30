@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 1 — Skill: liquid-glass-presentation</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* =====================================================================
+       TRUE TRANSLUCENT LIQUID GLASS (Exact Recipe from liquid-glass-presentation)
+       Scaled cleanly to 360x640 (1/3 of 1080x1920) for crisp interactive preview
+       ===================================================================== */
+    .phone-frame {
+      position: relative;
+      width: 360px;
+      height: 640px;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #07111e;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .glass-liquid {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(
+        148deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(214, 232, 255, 0.12) 44%,
+        rgba(10, 20, 38, 0.36) 100%
+      );
+      -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(0.84);
+      backdrop-filter: blur(22px) saturate(185%) brightness(0.84);
+      border: 1.5px solid rgba(255, 255, 255, 0.44);
+      box-shadow:
+        0 16px 40px rgba(3, 10, 24, 0.44),
+        0 4px 12px rgba(3, 10, 24, 0.24),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.68),
+        inset 1.5px 0 1px rgba(255, 255, 255, 0.30),
+        inset 0 -1px 1px rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      color: #ffffff;
+    }
+
+    .glass-liquid::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(
+        165deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.05) 26%,
+        rgba(255, 255, 255, 0.0) 52%
+      );
+      pointer-events: none;
+    }
+
+    .glass-liquid > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 1/3 Scale of 1080x1920 Safe Zone: top 66.7, bottom 126.7, left 20, right 50 -> 290x446.6 */
+    .safe-stage {
+      position: absolute;
+      top: 67px;
+      left: 20px;
+      width: 290px;
+      height: 446px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .sz-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .sz-overlay.show { opacity: 1; }
+    .sz-ban { position: absolute; background: rgba(239, 68, 68, 0.30); }
+    .sz-box {
+      position: absolute;
+      top: 67px; left: 20px; width: 290px; height: 446px;
+      border: 1.5px dashed rgba(52, 211, 153, 0.92);
+    }
+
+    .ts-lg { text-shadow: 0 2px 10px rgba(4, 10, 22, 0.65); }
+    .ts-md { text-shadow: 0 1px 8px rgba(4, 10, 22, 0.60); }
+
+    .bar-track {
+      width: 100%;
+      height: 9px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    .bar-cyan { background: linear-gradient(90deg, #0ea5e9, #7dd3fc); }
+    .bar-gold { background: linear-gradient(90deg, #f59e0b, #fde68a); }
+    .bar-emerald { background: linear-gradient(90deg, #10b981, #6ee7b7); }
+    .bar-slate { background: linear-gradient(90deg, #94a3b8, #e2e8f0); }
+    .bar-alert { background: linear-gradient(90deg, #ef4444, #fca5a5); }
+
+    .photo-chip {
+      position: absolute;
+      top: 10px; left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(12, 22, 40, 0.56);
+      -webkit-backdrop-filter: blur(14px) saturate(180%);
+      backdrop-filter: blur(14px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+    }
+
+    .btn-pill {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-pill.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+          Skill 1 • Độc lập với bản đồ &amp; nội dung
+        </div>
+        <h1 class="text-xl font-bold mt-0.5">Demo: <code>liquid-glass-presentation</code></h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnReplay" class="btn-pill active">Phát lại chuyển động</button>
+        <button id="btnSafeZone" class="btn-pill">Bật lưới Safe Zone 9:16</button>
+      </div>
+    </div>
+
+    <!-- Main Layout: Interactive Phone Preview + Controls/Spec -->
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+      <!-- 9:16 Live Preview Frame -->
+      <div class="mx-auto lg:mx-0">
+        <div class="phone-frame" id="phoneFrame">
+          <canvas id="bgCanvas" width="360" height="640" class="absolute inset-0 w-full h-full block"></canvas>
+
+          <!-- Safe Zone Visual Guide Overlay -->
+          <div id="szOverlay" class="sz-overlay">
+            <div class="sz-ban" style="top:0;left:0;right:0;height:67px;"></div>
+            <div class="sz-ban" style="bottom:0;left:0;right:0;height:127px;"></div>
+            <div class="sz-ban" style="top:67px;left:0;width:20px;height:446px;"></div>
+            <div class="sz-ban" style="top:67px;right:0;width:50px;height:446px;"></div>
+            <div class="sz-box"></div>
+            <div style="position:absolute;top:24px;left:16px;font-size:11px;font-weight:700;color:#fecaca;">
+              TOP EXCLUDED (≥ 200px)
+            </div>
+            <div style="position:absolute;bottom:52px;left:16px;font-size:11px;font-weight:700;color:#fecaca;">
+              BOTTOM CAPTION ZONE (≥ 380px)
+            </div>
+            <div style="position:absolute;top:250px;right:4px;writing-mode:vertical-rl;font-size:10px;font-weight:700;color:#fecaca;">
+              UI RAIL (≥ 150px)
+            </div>
+          </div>
+
+          <!-- Safe Stage (870x1340 scaled 1/3 -> 290x446) -->
+          <div class="safe-stage">
+            <!-- Layout A: Hero Title -->
+            <div id="cardHero" class="glass-liquid p-4" style="position:absolute;top:0;left:0;width:100%;opacity:0;">
+              <div class="text-[11px] font-bold tracking-widest uppercase text-[#fcd34d] ts-md mb-1">
+                OPENING HOOK • LAYOUT A
+              </div>
+              <div class="text-[21px] font-extrabold leading-tight tracking-tight ts-lg mb-1.5">
+                THẺ KÍNH LỎNG TRONG SUỐT
+              </div>
+              <div class="text-[13px] font-medium leading-snug text-white/95 ts-md">
+                Nền động khúc xạ thật qua kính mờ — không bao giờ dùng khung đen đục.
+              </div>
+            </div>
+
+            <!-- Layout B1: KPI + Bar Chart -->
+            <div id="cardKpi" class="glass-liquid p-4" style="position:absolute;bottom:0;left:0;width:100%;opacity:0;">
+              <div class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full mb-2"
+                   style="background:rgba(245,158,11,0.26);border:1px solid rgba(252,211,77,0.45);color:#fef3c7;">
+                CHỈ SỐ CHÍNH • LAYOUT B1
+              </div>
+              <div class="text-[16px] font-extrabold leading-tight ts-lg mb-2">
+                Số liệu count-up + biểu đồ 1 dòng
+              </div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <div id="kpiNum" class="text-[34px] font-extrabold leading-none text-[#7dd3fc] ts-lg tabular-nums">0%</div>
+                  <div class="text-[12px] font-bold text-white/90 ts-md mt-0.5">Tỷ lệ giữ chân xem</div>
+                </div>
+                <div class="text-right text-[11px] font-bold leading-tight px-2.5 py-2 rounded-xl"
+                     style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);">
+                  Nhóm dẫn đầu<br/>(60fps chuẩn)
+                </div>
+              </div>
+              <div class="space-y-2">
+                <div>
+                  <div class="flex justify-between items-baseline gap-2 text-[12px] font-bold ts-md mb-1">
+                    <span>Liquid Glass 9:16</span>
+                    <span class="text-[#7dd3fc] whitespace-nowrap tabular-nums">86,4%</span>
+                  </div>
+                  <div class="bar-track"><div id="barKpi1" class="bar-fill bar-gold" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="flex justify-between items-baseline gap-2 text-[12px] font-bold ts-md mb-1">
+                    <span>Khung chữ phẳng cũ</span>
+                    <span class="text-[#7dd3fc] whitespace-nowrap tabular-nums">41,0%</span>
+                  </div>
+                  <div class="bar-track"><div id="barKpi2" class="bar-fill bar-slate" style="width:0%"></div></div>
+                </div>
+              </div>
+              <div class="text-[10px] font-semibold text-white/80 mt-2.5">
+                Nguồn: Mẫu dữ liệu minh họa (Topic-Agnostic)
+              </div>
+            </div>
+
+            <!-- Layout B3: Stack Comparison -->
+            <div id="cardStack" class="glass-liquid p-4" style="position:absolute;bottom:0;left:0;width:100%;opacity:0;">
+              <div class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full mb-2"
+                   style="background:rgba(16,185,129,0.26);border:1px solid rgba(110,231,183,0.45);color:#d1fae5;">
+                SO SÁNH 3 ĐIỂM • LAYOUT B3
+              </div>
+              <div class="text-[16px] font-extrabold leading-tight ts-lg mb-2.5">
+                Xếp tầng dọc gọn gàng trên điện thoại
+              </div>
+              <div class="space-y-2">
+                <div id="st0" class="flex justify-between items-center gap-2 px-3 py-2 rounded-xl"
+                     style="background:rgba(255,255,255,0.11);border:1px solid rgba(255,255,255,0.26);opacity:0;">
+                  <span class="text-[12px] font-bold leading-snug ts-md">Khúc xạ nền sống động</span>
+                  <span class="text-[11px] font-bold text-[#7dd3fc] whitespace-nowrap">Blur 26px</span>
+                </div>
+                <div id="st1" class="flex justify-between items-center gap-2 px-3 py-2 rounded-xl"
+                     style="background:rgba(255,255,255,0.11);border:1px solid rgba(255,255,255,0.26);opacity:0;">
+                  <span class="text-[12px] font-bold leading-snug ts-md">Chữ trắng + bóng chống chói</span>
+                  <span class="text-[11px] font-bold text-[#fcd34d] whitespace-nowrap">Dễ đọc</span>
+                </div>
+                <div id="st2" class="flex justify-between items-center gap-2 px-3 py-2 rounded-xl"
+                     style="background:rgba(255,255,255,0.11);border:1px solid rgba(255,255,255,0.26);opacity:0;">
+                  <span class="text-[12px] font-bold leading-snug ts-md">Không đè nút TikTok / Shorts</span>
+                  <span class="text-[11px] font-bold text-[#6ee7b7] whitespace-nowrap">Safe Zone</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Layout C: Photo-in-Glass Documentary Card -->
+            <div id="cardPhoto" class="glass-liquid p-2.5" style="position:absolute;top:22px;left:0;width:100%;opacity:0;">
+              <div class="relative w-full h-[215px] rounded-xl overflow-hidden bg-slate-900"
+                   style="box-shadow:inset 0 0 0 1px rgba(255,255,255,0.30);">
+                <canvas id="photoArt" width="270" height="215" class="w-full h-full block"></canvas>
+                <div class="photo-chip">KHUNG ẢNH KÍNH • LAYOUT C</div>
+              </div>
+              <div class="px-1.5 pt-3 pb-1">
+                <div class="text-[16px] font-extrabold leading-tight ts-lg mb-1">
+                  Ảnh tràn khung + Ken Burns nhẹ
+                </div>
+                <div class="text-[12px] font-medium leading-snug text-white/95 ts-md">
+                  Luôn dùng <code>object-fit: cover</code> để ảnh ngang hay dọc đều không bị viền đen hay méo hình.
+                </div>
+                <div class="flex gap-2 mt-2.5">
+                  <div id="ps0" class="flex-1 px-2.5 py-2 rounded-xl"
+                       style="background:rgba(255,255,255,0.11);border:1px solid rgba(255,255,255,0.26);opacity:0;">
+                    <div class="text-[15px] font-extrabold text-[#7dd3fc] leading-none">+6,5%</div>
+                    <div class="text-[10px] font-semibold text-white/90 mt-1">Ken Burns zoom</div>
+                  </div>
+                  <div id="ps1" class="flex-1 px-2.5 py-2 rounded-xl"
+                       style="background:rgba(255,255,255,0.11);border:1px solid rgba(255,255,255,0.26);opacity:0;">
+                    <div class="text-[15px] font-extrabold text-[#fcd34d] leading-none">60 fps</div>
+                    <div class="text-[10px] font-semibold text-white/90 mt-1">seek(t) chuẩn xác</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls & Inspector -->
+      <div class="flex-1 min-w-0 space-y-4 w-full">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+            1. Chọn mẫu thẻ Liquid Glass (4 Layout chuẩn)
+          </div>
+          <div class="flex flex-wrap gap-2" id="layoutBtns">
+            <button class="btn-pill active" data-layout="kpi">Layout B1 • KPI + Biểu đồ</button>
+            <button class="btn-pill" data-layout="hero">Layout A • Hero Title</button>
+            <button class="btn-pill" data-layout="stack">Layout B3 • Stack 3 dòng</button>
+            <button class="btn-pill" data-layout="photo">Layout C • Ảnh trong kính</button>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+            2. Đổi nền chuyển động phía sau (kiểm chứng khúc xạ thật)
+          </div>
+          <div class="flex flex-wrap gap-2" id="bgBtns">
+            <button class="btn-pill active" data-bg="aurora">Aurora Biển &amp; Vàng</button>
+            <button class="btn-pill" data-bg="sunset">Hoàng hôn Cam – Tím</button>
+            <button class="btn-pill" data-bg="bright">Nền sáng gắt (Test đọc chữ)</button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Thử bấm <b>"Nền sáng gắt"</b>: bạn sẽ thấy ánh sáng đổi màu khúc xạ xuyên qua mặt kính trong suốt nhưng chữ trắng vẫn sắc nét nhờ <code>brightness(0.84)</code> và <code>text-shadow</code>.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+            3. Thông số công thức đang áp dụng
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2.5 rounded-xl border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Mặt kính</div>
+              <div class="font-mono font-semibold mt-0.5">blur(26px) sat(185%)</div>
+            </div>
+            <div class="p-2.5 rounded-xl border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Viền phản sáng</div>
+              <div class="font-mono font-semibold mt-0.5">1.5px white 44%</div>
+            </div>
+            <div class="p-2.5 rounded-xl border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Vùng an toàn 9:16</div>
+              <div class="font-mono font-semibold mt-0.5">870 × 1340 px</div>
+            </div>
+            <div class="p-2.5 rounded-xl border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Đường cong vào cảnh</div>
+              <div class="font-mono font-semibold mt-0.5">easeOutCubic 0.55s</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d', { alpha: false });
+    const photoArt = document.getElementById('photoArt');
+    const pCtx = photoArt.getContext('2d');
+
+    const cards = {
+      hero: document.getElementById('cardHero'),
+      kpi: document.getElementById('cardKpi'),
+      stack: document.getElementById('cardStack'),
+      photo: document.getElementById('cardPhoto'),
+    };
+
+    let activeLayout = 'kpi';
+    let bgTheme = 'aurora';
+    let animStart = performance.now();
+
+    const clamp01 = x => Math.max(0, Math.min(1, x));
+    const easeOutCubic = u => 1 - Math.pow(1 - clamp01(u), 3);
+    const smoothstep = (a, b, x) => { const u = clamp01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+
+    // Draw procedural high-contrast architectural sunset inside Photo-in-Glass card (100% offline/CSP-safe)
+    function drawSamplePhoto(scale) {
+      const w = 270, h = 215;
+      pCtx.save();
+      pCtx.translate(w / 2, h / 2);
+      pCtx.scale(scale, scale);
+      pCtx.translate(-w / 2, -h / 2);
+
+      const sky = pCtx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#0f2744');
+      sky.addColorStop(0.55, '#c25934');
+      sky.addColorStop(0.82, '#f59e0b');
+      sky.addColorStop(1, '#1e293b');
+      pCtx.fillStyle = sky;
+      pCtx.fillRect(0, 0, w, h);
+
+      // Sun glow
+      const sun = pCtx.createRadialGradient(w * 0.65, h * 0.56, 4, w * 0.65, h * 0.56, 85);
+      sun.addColorStop(0, 'rgba(254, 243, 199, 0.95)');
+      sun.addColorStop(0.45, 'rgba(251, 191, 36, 0.45)');
+      sun.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      pCtx.fillStyle = sun;
+      pCtx.fillRect(0, 0, w, h);
+
+      // Modern bridge / skyline silhouette
+      pCtx.fillStyle = '#0f172a';
+      pCtx.fillRect(0, 148, w, 67);
+      pCtx.fillStyle = '#1e293b';
+      const towers = [[24,95,22,55],[52,72,26,78],[86,105,18,45],[115,62,30,88],[156,88,24,62],[192,102,28,48],[228,80,22,70]];
+      towers.forEach(([x,y,tw,th]) => pCtx.fillRect(x, y, tw, th));
+
+      // Warm reflection stripes on water
+      for (let i = 0; i < 16; i++) {
+        pCtx.fillStyle = `rgba(253, 224, 71, ${(0.28 - i * 0.015).toFixed(3)})`;
+        pCtx.fillRect(w * 0.48 - i * 3, 155 + i * 3.5, 95 + i * 4, 2);
+      }
+      pCtx.restore();
+    }
+
+    function drawBg(t) {
+      const w = 360, h = 640;
+      const themes = {
+        aurora: {
+          base: ['#081526', '#102946', '#06101d'],
+          blobs: [
+            ['rgba(14,165,233,0.75)', 0.28, 0.28, 190],
+            ['rgba(245,158,11,0.68)', 0.78, 0.72, 210],
+            ['rgba(16,185,129,0.58)', 0.32, 0.80, 180],
+          ]
+        },
+        sunset: {
+          base: ['#1e102f', '#3b1544', '#160b24'],
+          blobs: [
+            ['rgba(249,115,22,0.78)', 0.72, 0.32, 200],
+            ['rgba(236,72,153,0.70)', 0.28, 0.68, 210],
+            ['rgba(139,92,246,0.65)', 0.60, 0.84, 190],
+          ]
+        },
+        bright: {
+          base: ['#38bdf8', '#7dd3fc', '#fde68a'],
+          blobs: [
+            ['rgba(255,255,255,0.85)', 0.45, 0.35, 220],
+            ['rgba(251,191,36,0.78)', 0.72, 0.74, 200],
+            ['rgba(14,165,233,0.68)', 0.22, 0.78, 190],
+          ]
+        }
+      };
+      const cfg = themes[bgTheme];
+      const g = bgCtx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, cfg.base[0]);
+      g.addColorStop(0.5, cfg.base[1]);
+      g.addColorStop(1, cfg.base[2]);
+      bgCtx.fillStyle = g;
+      bgCtx.fillRect(0, 0, w, h);
+
+      cfg.blobs.forEach(([col, bx, by, r], idx) => {
+        const cx = w * (bx + 0.16 * Math.sin(t * (0.7 + idx * 0.22) + idx * 2));
+        const cy = h * (by + 0.08 * Math.cos(t * (0.6 + idx * 0.18) + idx));
+        const rg = bgCtx.createRadialGradient(cx, cy, 8, cx, cy, r);
+        rg.addColorStop(0, col);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        bgCtx.fillStyle = rg;
+        bgCtx.fillRect(0, 0, w, h);
+      });
+
+      // Subtle geometric grid lines to make refraction distortion unmistakably visible
+      bgCtx.strokeStyle = bgTheme === 'bright' ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255, 255, 255, 0.08)';
+      bgCtx.lineWidth = 1;
+      for (let x = 24; x < w; x += 36) {
+        bgCtx.beginPath(); bgCtx.moveTo(x, 0); bgCtx.lineTo(x, h); bgCtx.stroke();
+      }
+      for (let y = 24; y < h; y += 36) {
+        bgCtx.beginPath(); bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); bgCtx.stroke();
+      }
+    }
+
+    function frame(now) {
+      const t = now * 0.001;
+      const localT = (now - animStart) * 0.001;
+      drawBg(t);
+
+      Object.entries(cards).forEach(([k, el]) => {
+        if (k !== activeLayout) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          return;
+        }
+        const enterU = easeOutCubic(clamp01(localT / 0.55));
+        el.style.opacity = enterU.toFixed(3);
+        el.style.transform = `translateY(${((1 - enterU) * 20).toFixed(1)}px) scale(${(0.96 + 0.04 * enterU).toFixed(4)})`;
+
+        if (k === 'kpi') {
+          const countU = easeOutCubic(clamp01((localT - 0.15) / 1.4));
+          const barU = easeOutCubic(clamp01((localT - 0.25) / 1.2));
+          document.getElementById('kpiNum').textContent = (86.4 * countU).toFixed(1).replace('.', ',') + '%';
+          document.getElementById('barKpi1').style.width = (86.4 * barU).toFixed(1) + '%';
+          document.getElementById('barKpi2').style.width = (41.0 * barU).toFixed(1) + '%';
+        } else if (k === 'stack') {
+          for (let i = 0; i < 3; i++) {
+            const a = smoothstep(0.15 + i * 0.20, 0.50 + i * 0.20, localT);
+            const row = document.getElementById('st' + i);
+            row.style.opacity = a.toFixed(3);
+            row.style.transform = `translateY(${((1 - a) * 10).toFixed(1)}px)`;
+          }
+        } else if (k === 'photo') {
+          const kb = 1.0 + 0.065 * clamp01((localT % 7) / 7);
+          drawSamplePhoto(kb);
+          for (let i = 0; i < 2; i++) {
+            document.getElementById('ps' + i).style.opacity = smoothstep(0.30 + i * 0.22, 0.72 + i * 0.22, localT).toFixed(3);
+          }
+        }
+      });
+
+      requestAnimationFrame(frame);
+    }
+
+    document.querySelectorAll('#layoutBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#layoutBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeLayout = btn.dataset.layout;
+        animStart = performance.now();
+      });
+    });
+
+    document.querySelectorAll('#bgBtns button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#bgBtns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        bgTheme = btn.dataset.bg;
+      });
+    });
+
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      animStart = performance.now();
+    });
+
+    const szOverlay = document.getElementById('szOverlay');
+    const btnSafeZone = document.getElementById('btnSafeZone');
+    btnSafeZone.addEventListener('click', () => {
+      const on = szOverlay.classList.toggle('show');
+      btnSafeZone.classList.toggle('active', on);
+    });
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

@@ -19,12 +19,34 @@ Agent Skill để tự động tạo **video bản đồ vệ tinh dọc 9:16 (L
 - **Quy chuẩn kể chuyện dễ hiểu (`references/liquid-glass-and-storytelling.md`)**:
   - Tập trung giải thích **vì sao** theo mạch nhân quả đời thường cho người xem phổ thông, tránh văn phong báo cáo hành chính khô cứng và tránh từ ngữ hoa mỹ sáo rỗng.
 
+## Bộ 3 Skill Tách Rời Độc Lập (Có thể gọi riêng hoặc phối tùy ý)
+
+| Skill | Đường dẫn trong repo | Phạm vi (Tách biệt hoàn toàn) |
+| :--- | :--- | :--- |
+| **`satellite-map-video`** | [`SKILL.md`](./SKILL.md) (root) | Bản đồ vệ tinh đa tầng zoom, ranh giới OSM + GADM, đường nối hành lang, audio Vbee/Mixkit |
+| **`liquid-glass-presentation`** | [`skills/liquid-glass-presentation/`](./skills/liquid-glass-presentation/SKILL.md) | **Độc lập nội dung & không dính bản đồ:** Thẻ kính lỏng Apple Liquid Glass, typography 9:16/16:9, 4 mẫu thẻ (Hero, KPI+Biểu đồ, Stack, Khung ảnh), Safe Zone QA + [Demo tương tác](./skills/liquid-glass-presentation/demos/demo_liquid_glass_presentation.html) |
+| **`cinematic-blur-backdrop`** | [`skills/cinematic-blur-backdrop/`](./skills/cinematic-blur-backdrop/SKILL.md) | **Độc lập nội dung & không dính thẻ:** Blur hậu cảnh Gaussian 1/4-res 60fps, chuyển nét rack-focus cho Canvas, `<video>` và FFmpeg MP4, chống viền đen, Vignette + [Demo tương tác](./skills/cinematic-blur-backdrop/demos/demo_cinematic_blur_backdrop.html) |
+
 ## Cấu trúc thư mục
 
 ```text
 Skill_video_bd/
-├── SKILL.md                                     # Hướng dẫn chuẩn v3 cho AI Agent
+├── SKILL.md                                     # Skill 1: satellite-map-video (v3 — Bản đồ vệ tinh)
 ├── README.md                                    # Tài liệu tổng quan
+├── skills/
+│   ├── liquid-glass-presentation/               # Skill 2: Liquid Glass & Trình bày (độc lập nội dung)
+│   │   ├── SKILL.md
+│   │   ├── templates/
+│   │   │   ├── liquid-glass.css
+│   │   │   └── presentation-starter.html
+│   │   ├── scripts/qa_safezone_overlay.py
+│   │   └── demos/demo_liquid_glass_presentation.html
+│   └── cinematic-blur-backdrop/                 # Skill 3: Blur hậu cảnh & Rack-Focus (Canvas, <video>, FFmpeg)
+│       ├── SKILL.md
+│       ├── templates/
+│       │   ├── blur-backdrop.js
+│       │   └── blur-layers.css
+│       └── demos/demo_cinematic_blur_backdrop.html
 ├── scripts/
 │   ├── setup_seek2mp4.sh                        # Cài đặt ffmpeg, font tiếng Việt, Python libs và seek2mp4
 │   ├── fetch_boundary.py                        # Tải ranh giới OSM (mới) & GADM 4.1 (tiền-2025)
@@ -47,14 +69,12 @@ Skill_video_bd/
 ## Cài đặt làm Skill cho Agent
 
 ```bash
-# Workspace skill
+# Cài toàn bộ bộ skill bản đồ
 git clone https://github.com/QTRUNGGG/Skill_video_bd.git .agents/skills/satellite-map-video
 
-# Hoặc Global skill (Antigravity)
-git clone https://github.com/QTRUNGGG/Skill_video_bd.git ~/.gemini/config/skills/satellite-map-video
-
-# Hoặc Claude Code global skill
-git clone https://github.com/QTRUNGGG/Skill_video_bd.git ~/.claude/skills/satellite-map-video
+# Hoặc trích riêng 2 skill độc lập (Liquid Glass & Blur) vào Workspace / Global
+cp -r .agents/skills/satellite-map-video/skills/liquid-glass-presentation .agents/skills/
+cp -r .agents/skills/satellite-map-video/skills/cinematic-blur-backdrop .agents/skills/
 ```
 
 ### Khởi tạo môi trường render (Linux / Ubuntu 24.04)

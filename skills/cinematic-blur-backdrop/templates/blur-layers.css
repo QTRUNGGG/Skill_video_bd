@@ -1,0 +1,61 @@
+/* ============================================================================
+   CINEMATIC BLUR BACKDROP & DEPTH LAYERS (Topic-Agnostic CSS)
+   Decoupled from foreground card layouts (see liquid-glass-presentation).
+   ============================================================================ */
+
+/* Edge-safe wrapper for CSS-blurred <video> or <img> backdrops */
+.blur-bg-wrapper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.blur-bg-media {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Scale >= 1.06 hides transparent edge bleeding caused by Gaussian blur */
+  transform: scale(1.07);
+  filter: blur(20px) brightness(0.84) saturate(1.18);
+  will-change: filter, transform;
+}
+
+.blur-bg-media.sharp {
+  transform: scale(1.0);
+  filter: none;
+}
+
+/* Layer 2: Cinematic Radial + Top/Bottom Edge Vignette */
+.cinematic-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, 0) 50%, rgba(5, 12, 24, 0.42) 100%),
+    linear-gradient(
+      180deg,
+      rgba(5, 12, 24, 0.42) 0%,
+      rgba(5, 12, 24, 0) 18%,
+      rgba(5, 12, 24, 0) 76%,
+      rgba(5, 12, 24, 0.50) 100%
+    );
+}
+
+/* Localized Backdrop Refraction Presets (for foreground floating elements) */
+.frosted-subtle {
+  -webkit-backdrop-filter: blur(14px) saturate(160%) brightness(0.92);
+  backdrop-filter: blur(14px) saturate(160%) brightness(0.92);
+}
+
+.frosted-medium {
+  -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(0.86);
+  backdrop-filter: blur(24px) saturate(180%) brightness(0.86);
+}
+
+.frosted-deep {
+  -webkit-backdrop-filter: blur(32px) saturate(195%) brightness(0.78);
+  backdrop-filter: blur(32px) saturate(195%) brightness(0.78);
+}
