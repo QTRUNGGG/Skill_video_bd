@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
-<title>Satellite Map Documentary Template — seek2mp4</title>
+<title>Satellite Map Documentary Template — Cinema v2 (seek2mp4)</title>
 <style>
   @font-face {
     font-family: 'NotoSerifLocal';
@@ -30,7 +30,7 @@
     width: 1080px;
     height: 1920px;
     overflow: hidden;
-    background: #060b12;
+    background: #050910;
     position: relative;
     -webkit-font-smoothing: antialiased;
   }
@@ -41,7 +41,8 @@
     width: 1080px;
     height: 1920px;
     display: block;
-    filter: contrast(1.08) saturate(1.08) brightness(0.97);
+    /* Subtle cinematic tone: deep contrast, warm rich terrain */
+    filter: contrast(1.09) saturate(1.04) brightness(0.94);
   }
 
   #overlayCanvas {
@@ -53,156 +54,56 @@
     pointer-events: none;
   }
 
+  /* Cinematic atmospheric vignette (clean frame — NO timeline, NO bottom caption box) */
   .vignette {
     position: absolute;
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(180deg, rgba(5, 9, 16, 0.66) 0%, rgba(5, 9, 16, 0.22) 24%, rgba(5, 9, 16, 0) 44%, rgba(5, 9, 16, 0) 75%, rgba(5, 9, 16, 0.56) 100%),
-      radial-gradient(ellipse at 50% 52%, rgba(0, 0, 0, 0) 46%, rgba(4, 8, 14, 0.48) 100%);
+      radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 44%, rgba(4, 7, 13, 0.56) 100%),
+      linear-gradient(180deg, rgba(5, 9, 16, 0.50) 0%, rgba(5, 9, 16, 0) 22%, rgba(5, 9, 16, 0) 78%, rgba(5, 9, 16, 0.48) 100%);
   }
 
-  .frame-corners {
+  /* Free-floating editorial title layer — positioned asymmetrically in open map space */
+  .free-title {
     position: absolute;
-    inset: 48px;
+    max-width: 720px;
     pointer-events: none;
     opacity: 0;
+    will-change: transform, opacity;
   }
-  .corner {
-    position: absolute;
-    width: 34px;
-    height: 34px;
-    border-color: rgba(255, 240, 205, 0.34);
-    border-style: solid;
-  }
-  .c-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
-  .c-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
-  .c-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
-  .c-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+  .free-title.align-left { text-align: left; }
+  .free-title.align-right { text-align: right; }
+  .free-title.align-center { text-align: center; }
 
-  .dive-label {
-    position: absolute;
-    top: 260px;
-    left: 0;
-    right: 0;
-    text-align: center;
-    font-family: 'NotoSerifLocal', serif;
-    font-size: 54px;
-    font-weight: 700;
-    letter-spacing: 11px;
-    color: rgba(255, 249, 236, 0.96);
-    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.88), 0 1px 4px rgba(0, 0, 0, 0.96);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* Clean Editorial Hero Title Block (no divider lines, no coordinates HUD) */
-  .hero-block {
-    position: absolute;
-    top: 190px;
-    left: 44px;
-    right: 44px;
-    text-align: center;
-    pointer-events: none;
-    opacity: 0;
-  }
-  .hero-eyebrow {
-    font-family: 'NotoSansLocal', sans-serif;
-    font-weight: 700;
-    font-size: 22px;
-    letter-spacing: 5.5px;
-    color: #ffd166;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
-    margin-bottom: 14px;
-  }
-  .hero-title {
-    font-family: 'NotoSerifLocal', serif;
-    font-weight: 700;
-    font-size: 66px;
-    line-height: 1.12;
-    letter-spacing: 2px;
-    color: #fffcf5;
-    text-shadow: 0 6px 26px rgba(0, 0, 0, 0.92), 0 2px 6px rgba(0, 0, 0, 0.96);
-    margin-bottom: 16px;
-  }
-  .hero-meta {
-    font-family: 'NotoSansLocal', sans-serif;
-    font-weight: 400;
-    font-size: 22px;
-    letter-spacing: 3px;
-    color: rgba(246, 242, 234, 0.92);
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
-  }
-
-  /* Floating on-map callout chips (horizontally clamped inside [215, W - 215]) */
-  .map-chip {
-    position: absolute;
-    left: 0;
-    top: 0;
-    transform: translate(-50%, -100%);
-    padding: 9px 20px;
-    border-radius: 10px;
-    background: rgba(10, 15, 24, 0.85);
-    border: 1.5px solid rgba(255, 209, 102, 0.80);
-    text-align: center;
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65);
-    white-space: nowrap;
-    pointer-events: none;
-    opacity: 0;
-  }
-  .map-chip .chip-name {
-    font-family: 'NotoSansLocal', sans-serif;
-    font-weight: 700;
-    font-size: 21px;
-    letter-spacing: 2px;
-    color: #fff8e6;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-  }
-  .map-chip .chip-sub {
-    font-family: 'NotoSansLocal', sans-serif;
-    font-weight: 400;
-    font-size: 16px;
-    letter-spacing: 0.7px;
-    color: rgba(255, 224, 150, 0.92);
-    margin-top: 3px;
-  }
-  .map-chip.amber { border-color: rgba(245, 158, 11, 0.92); }
-  .map-chip.amber .chip-sub { color: #fcd34d; }
-  .map-chip.crimson { border-color: rgba(255, 59, 48, 0.92); }
-  .map-chip.crimson .chip-sub { color: #fca5a5; }
-  .map-chip.emerald { border-color: rgba(16, 185, 129, 0.92); }
-  .map-chip.emerald .chip-sub { color: #6ee7b7; }
-
-  /* Bottom historical milestone card (above TikTok/Reels caption safe zone) */
-  .milestone-card {
-    position: absolute;
-    bottom: 245px;
-    left: 64px;
-    right: 64px;
-    padding: 20px 28px;
-    border-radius: 14px;
-    background: rgba(8, 13, 22, 0.80);
-    border: 1px solid rgba(255, 214, 102, 0.36);
-    text-align: center;
-    pointer-events: none;
-    opacity: 0;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58);
-  }
-  .milestone-title {
+  .free-title .ft-year {
     font-family: 'NotoSansLocal', sans-serif;
     font-weight: 700;
     font-size: 24px;
-    letter-spacing: 2.2px;
-    color: #ffd166;
-    margin-bottom: 6px;
+    letter-spacing: 6px;
+    color: #f4c96b;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.94);
+    margin-bottom: 10px;
+    text-transform: uppercase;
   }
-  .milestone-desc {
+  .free-title .ft-heading {
+    font-family: 'NotoSerifLocal', serif;
+    font-weight: 700;
+    font-size: 62px;
+    line-height: 1.12;
+    letter-spacing: 1.4px;
+    color: #fffaf0;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, 0.92), 0 2px 6px rgba(0, 0, 0, 0.96);
+    margin-bottom: 12px;
+  }
+  .free-title .ft-sub {
     font-family: 'NotoSansLocal', sans-serif;
     font-weight: 400;
-    font-size: 21px;
-    letter-spacing: 0.4px;
-    color: rgba(244, 240, 232, 0.94);
-    line-height: 1.42;
+    font-size: 22px;
+    line-height: 1.38;
+    letter-spacing: 1.8px;
+    color: rgba(244, 238, 226, 0.90);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.94);
   }
 
   #fadeBlack {
@@ -219,33 +120,11 @@
   <canvas id="overlayCanvas" width="1080" height="1920"></canvas>
   <div class="vignette"></div>
 
-  <div class="frame-corners" id="frameCorners">
-    <div class="corner c-tl"></div>
-    <div class="corner c-tr"></div>
-    <div class="corner c-bl"></div>
-    <div class="corner c-br"></div>
-  </div>
-
-  <!-- Example transitional dive label -->
-  <div class="dive-label" id="labelCountry">VIỆT NAM</div>
-
-  <!-- Example editorial hero title (add one block per chapter) -->
-  <div class="hero-block" id="heroMain">
-    <div class="hero-eyebrow" id="heroEyebrow">TỈNH / THÀNH PHỐ &nbsp;•&nbsp; VIỆT NAM</div>
-    <div class="hero-title" id="heroTitle">TÊN ĐỊA DANH</div>
-    <div class="hero-meta" id="heroMeta">MÔ TẢ NGẮN GỌN KHÔNG GẠCH NGANG</div>
-  </div>
-
-  <!-- Example floating map chip -->
-  <div class="map-chip" id="chipLandmark">
-    <div class="chip-name">ĐỊA ĐIỂM NỔI BẬT</div>
-    <div class="chip-sub">Ghi chú lịch sử</div>
-  </div>
-
-  <!-- Bottom milestone card -->
-  <div class="milestone-card" id="milestoneCard">
-    <div class="milestone-title" id="milestoneTitle"></div>
-    <div class="milestone-desc" id="milestoneDesc"></div>
+  <!-- Free-floating editorial title (NO center lock, NO timeline, NO bottom subtitle card) -->
+  <div class="free-title align-left" id="freeTitle">
+    <div class="ft-year" id="ftYear"></div>
+    <div class="ft-heading" id="ftHeading"></div>
+    <div class="ft-sub" id="ftSub"></div>
   </div>
 
   <div id="fadeBlack"></div>
@@ -254,8 +133,12 @@
     Generate data.js from atlases_manifest.json + audio_timeline.json:
     window.SCENE_DATA = {
       duration: 30.0,
-      atlases: [...],          // from atlases_manifest.json
-      polys: { ward: [...] },  // normalized Web Mercator rings from build_tile_atlases.py
+      atlases: [...],               // from build_tile_atlases.py
+      polys: {
+        wardOld: [...],             // GADM 4.1 pre-2025 normalized Web Mercator ring
+        wardNew: [...],             // OSM 2025 normalized Web Mercator ring
+        neighborSubtle: [...]       // Optional adjacent commune (subtle thin border)
+      },
       places: {
         start: [16.4, 106.8],
         target: [20.1249, 105.9171],
@@ -283,13 +166,10 @@
     spotCanvas.height = H;
     const spotCtx = spotCanvas.getContext('2d');
 
-    const elCorners = document.getElementById('frameCorners');
-    const elCountry = document.getElementById('labelCountry');
-    const elHero = document.getElementById('heroMain');
-    const elChip = document.getElementById('chipLandmark');
-    const elCard = document.getElementById('milestoneCard');
-    const elCardTitle = document.getElementById('milestoneTitle');
-    const elCardDesc = document.getElementById('milestoneDesc');
+    const elFT = document.getElementById('freeTitle');
+    const elFTYear = document.getElementById('ftYear');
+    const elFTHeading = document.getElementById('ftHeading');
+    const elFTSub = document.getElementById('ftSub');
     const elFadeBlack = document.getElementById('fadeBlack');
 
     // Index atlases by zoom level
@@ -300,7 +180,7 @@
       atlasesByZ[a.z].push(a);
     }
 
-    // Deterministic math helpers
+    // Pure deterministic helpers (zero Math.random / Date.now for seek2mp4 parallelism)
     function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
     function smoothstep(e0, e1, x) {
       const t = clamp01((x - e0) / (e1 - e0));
@@ -314,6 +194,10 @@
     function easeInOutCubic(t) {
       const u = clamp01(t);
       return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    }
+    function hash01(n) {
+      const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+      return s - Math.floor(s);
     }
 
     function latLonToNorm(lat, lon) {
@@ -342,7 +226,7 @@
       };
     }
 
-    // Parabolic zoom-out -> glide -> zoom-in flight between two close-up landmarks
+    // Parabolic zoom-out -> glide -> zoom-in arc flight between landmarks
     function interpArcFlight(nA, zA, nB, zB, zMid, u) {
       const ue = smootherstep(0, 1, u);
       const z = u <= 0.5
@@ -390,10 +274,9 @@
     }
 
     function renderMap(cam) {
-      mapCtx.fillStyle = '#060b12';
+      mapCtx.fillStyle = '#050910';
       mapCtx.fillRect(0, 0, W, H);
 
-      // Always draw regional z14 safety backdrop underneath high-zoom local patches
       if (cam.z >= 14.5) {
         const safeBase = pickCoveringAtlas(14, cam);
         if (safeBase) drawAtlas(safeBase, cam, 1.0);
@@ -438,7 +321,69 @@
       return out;
     }
 
-    // Clean outside spotlight dim + translucent polygon fill (NO diagonal sheen sweep)
+    // ------------------------------------------------------------------
+    // 1. Atmospheric Cinema Layer (drifting parallax mist + warm relief light)
+    // ------------------------------------------------------------------
+    function drawAtmosphere(t, cam, intensity) {
+      if (intensity <= 0.005) return;
+      ovCtx.save();
+
+      // Subtle warm directional relief light from top-left
+      const sunGrad = ovCtx.createRadialGradient(W * 0.18, H * 0.16, 40, W * 0.25, H * 0.25, W * 1.1);
+      sunGrad.addColorStop(0, `rgba(255, 214, 145, ${(0.09 * intensity).toFixed(4)})`);
+      sunGrad.addColorStop(0.55, `rgba(255, 198, 120, ${(0.025 * intensity).toFixed(4)})`);
+      sunGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ovCtx.fillStyle = sunGrad;
+      ovCtx.fillRect(0, 0, W, H);
+
+      // Soft drifting mist wisps (fade naturally at extreme close-ups)
+      const mistFade = (1 - smoothstep(16.5, 19.0, cam.z)) * intensity;
+      if (mistFade > 0.01) {
+        for (let i = 0; i < 6; i++) {
+          const speed = 12 + hash01(i * 3.1) * 18;
+          const rx = 280 + hash01(i * 5.7) * 320;
+          const ry = 95 + hash01(i * 7.3) * 110;
+          const x = ((hash01(i * 11.3) * (W + rx * 2) + t * speed) % (W + rx * 2)) - rx;
+          const y = 180 + hash01(i * 17.9) * (H - 360) + Math.sin(t * 0.35 + i) * 18;
+          const g = ovCtx.createRadialGradient(x, y, 0, x, y, rx);
+          g.addColorStop(0, `rgba(232, 240, 250, ${(0.065 * mistFade).toFixed(4)})`);
+          g.addColorStop(0.55, `rgba(218, 228, 242, ${(0.024 * mistFade).toFixed(4)})`);
+          g.addColorStop(1, 'rgba(218, 228, 242, 0)');
+          ovCtx.save();
+          ovCtx.translate(x, y);
+          ovCtx.scale(1, ry / rx);
+          ovCtx.fillStyle = g;
+          ovCtx.beginPath();
+          ovCtx.arc(0, 0, rx, 0, Math.PI * 2);
+          ovCtx.fill();
+          ovCtx.restore();
+        }
+      }
+      ovCtx.restore();
+    }
+
+    // Subtle rising battlefield embers (pure deterministic)
+    function drawBattleEmbers(t, alpha, count) {
+      if (alpha <= 0.01) return;
+      ovCtx.save();
+      for (let i = 0; i < (count || 26); i++) {
+        const seed = i + 1;
+        const life = (t * (0.14 + hash01(seed * 2.1) * 0.12) + hash01(seed * 9.7)) % 1;
+        const x = hash01(seed * 4.3) * W + Math.sin(t * 1.4 + seed) * 32;
+        const y = H * (1.02 - life * 0.78);
+        const r = 1.6 + hash01(seed * 6.9) * 2.6;
+        const a = Math.sin(life * Math.PI) * 0.75 * alpha;
+        ovCtx.fillStyle = `rgba(255, ${Math.floor(155 + hash01(seed * 8.1) * 85)}, 78, ${a.toFixed(3)})`;
+        ovCtx.beginPath();
+        ovCtx.arc(x, y, r, 0, Math.PI * 2);
+        ovCtx.fill();
+      }
+      ovCtx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // 2. Boundary Outlines (Bold Core + Subtle Neighbor Dashed + Self-Draw)
+    // ------------------------------------------------------------------
     function drawSpotlightAndFill(pts, spotAlpha, fillRgb, fillAlpha, blurPx) {
       if (spotAlpha > 0.002) {
         spotCtx.clearRect(0, 0, W, H);
@@ -469,7 +414,6 @@
       }
     }
 
-    // Self-drawing luminous boundary with dark casing, glow, crisp core, and leading spark
     function drawSelfDrawingOutline(pts, drawU, opacity, closeTime, t, opts) {
       if (drawU <= 0.001 || opacity <= 0.002) return;
       const n = pts.length;
@@ -492,48 +436,48 @@
       };
 
       const closeFlash = t >= (closeTime - 0.28) ? Math.exp(-Math.pow((t - closeTime) / 0.28, 2)) : 0;
-      const breathe = t > closeTime ? (0.5 + 0.5 * Math.sin((t - closeTime) * 2.3)) : 0;
+      const breathe = t > closeTime ? (0.5 + 0.5 * Math.sin((t - closeTime) * 2.1)) : 0;
 
       ovCtx.save();
       ovCtx.globalAlpha = opacity;
+      if (opts.dashed) ovCtx.setLineDash([10, 8]);
 
-      // Dark outer casing for crisp readability over satellite rooftops
+      if (opts.casingWidth > 0) {
+        ovCtx.save();
+        tracePath();
+        ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
+        ovCtx.strokeStyle = 'rgba(10, 6, 4, 0.54)';
+        ovCtx.lineWidth = opts.casingWidth;
+        ovCtx.stroke();
+        ovCtx.restore();
+      }
+
       ovCtx.save();
       tracePath();
       ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
-      ovCtx.strokeStyle = 'rgba(18, 6, 4, 0.56)';
-      ovCtx.lineWidth = opts.casingWidth;
-      ovCtx.stroke();
-      ovCtx.restore();
-
-      // Primary glowing stroke
-      ovCtx.save();
-      tracePath();
-      ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
-      ovCtx.shadowColor = `rgba(${opts.glowRgb[0]}, ${opts.glowRgb[1]}, ${opts.glowRgb[2]}, ${(0.82 + 0.18 * closeFlash).toFixed(3)})`;
-      ovCtx.shadowBlur = opts.shadowBlur + 8 * closeFlash + 5 * breathe;
+      ovCtx.shadowColor = `rgba(${opts.glowRgb[0]}, ${opts.glowRgb[1]}, ${opts.glowRgb[2]}, ${(0.80 + 0.20 * closeFlash).toFixed(3)})`;
+      ovCtx.shadowBlur = opts.shadowBlur + 8 * closeFlash + 4 * breathe;
       ovCtx.strokeStyle = opts.mainStroke;
-      ovCtx.lineWidth = opts.mainWidth + 0.8 * closeFlash;
+      ovCtx.lineWidth = opts.mainWidth + 0.7 * closeFlash;
       ovCtx.stroke();
       ovCtx.restore();
 
-      // Inner bright core
-      ovCtx.save();
-      tracePath();
-      ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
-      ovCtx.strokeStyle = opts.coreStroke;
-      ovCtx.lineWidth = opts.coreWidth;
-      ovCtx.stroke();
-      ovCtx.restore();
+      if (opts.coreWidth > 0) {
+        ovCtx.save();
+        tracePath();
+        ovCtx.lineCap = 'round'; ovCtx.lineJoin = 'round';
+        ovCtx.strokeStyle = opts.coreStroke;
+        ovCtx.lineWidth = opts.coreWidth;
+        ovCtx.stroke();
+        ovCtx.restore();
+      }
 
-      // Leading comet spark during trace
-      const sparkFade = 1 - smoothstep(closeTime - 0.05, closeTime + 0.32, t);
+      const sparkFade = opts.noSpark ? 0 : (1 - smoothstep(closeTime - 0.05, closeTime + 0.30, t));
       if (sparkFade > 0.01) {
-        const rOuter = opts.sparkRadius + 12 * closeFlash;
+        const rOuter = opts.sparkRadius + 10 * closeFlash;
         const sg = ovCtx.createRadialGradient(tipX, tipY, 0, tipX, tipY, rOuter);
         sg.addColorStop(0, `rgba(255, 252, 240, ${sparkFade.toFixed(3)})`);
-        sg.addColorStop(0.30, `rgba(255, 218, 118, ${(0.90 * sparkFade).toFixed(3)})`);
-        sg.addColorStop(0.68, `rgba(${opts.glowRgb[0]}, ${opts.glowRgb[1]}, ${opts.glowRgb[2]}, ${(0.42 * sparkFade).toFixed(3)})`);
+        sg.addColorStop(0.32, `rgba(255, 218, 128, ${(0.88 * sparkFade).toFixed(3)})`);
         sg.addColorStop(1, `rgba(${opts.glowRgb[0]}, ${opts.glowRgb[1]}, ${opts.glowRgb[2]}, 0)`);
         ovCtx.fillStyle = sg;
         ovCtx.beginPath();
@@ -543,116 +487,239 @@
       ovCtx.restore();
     }
 
-    function drawBeacon(normPt, cam, t, startT, alpha, rgb) {
-      if (alpha <= 0.01) return;
-      const [bx, by] = projectNorm(normPt[0], normPt[1], cam);
-      for (let rIdx = 0; rIdx < 2; rIdx++) {
-        const st = startT + rIdx * 0.90;
-        if (t >= st) {
-          const phase = ((t - st) % 1.9) / 1.9;
-          const radius = 10 + phase * 52;
-          const ra = Math.pow(1 - phase, 1.55) * 0.80 * alpha;
-          ovCtx.beginPath();
-          ovCtx.arc(bx, by, radius, 0, Math.PI * 2);
-          ovCtx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${ra.toFixed(3)})`;
-          ovCtx.lineWidth = 2.5;
-          ovCtx.stroke();
+    // ------------------------------------------------------------------
+    // 3. Map-Pinned Callouts (Anchored to Lat/Lon with Hairline Leader & Anti-Overlap)
+    // ------------------------------------------------------------------
+    function drawMapPinnedCallouts(items, cam, t) {
+      // Project each active callout to screen coordinates
+      const placed = [];
+      for (const item of items) {
+        if (!item || item.alpha <= 0.01) continue;
+        const n = latLonToNorm(item.lat, item.lon);
+        const [ax, ay] = projectNorm(n[0], n[1], cam);
+        if (ax < -80 || ax > W + 80 || ay < -80 || ay > H + 80) continue;
+
+        const dirX = item.dx !== undefined ? item.dx : (ax > W * 0.56 ? -110 : 110);
+        const dirY = item.dy !== undefined ? item.dy : -52;
+        placed.push({
+          ...item,
+          ax, ay,
+          lx: Math.max(90, Math.min(W - 90, ax + dirX)),
+          ly: Math.max(120, Math.min(H - 120, ay + dirY)),
+          side: dirX >= 0 ? 'right' : 'left'
+        });
+      }
+
+      // Deterministic vertical anti-overlap relaxation for dense multi-ward frames
+      placed.sort((a, b) => a.ly - b.ly);
+      const minGap = 54;
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 1; i < placed.length; i++) {
+          const prev = placed[i - 1];
+          const cur = placed[i];
+          if (Math.abs(cur.lx - prev.lx) < 230 && (cur.ly - prev.ly) < minGap) {
+            const push = (minGap - (cur.ly - prev.ly)) * 0.5;
+            prev.ly = Math.max(110, prev.ly - push);
+            cur.ly = Math.min(H - 110, cur.ly + push);
+          }
         }
       }
-      const bg = ovCtx.createRadialGradient(bx, by, 0, bx, by, 20);
-      bg.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(0.90 * alpha).toFixed(3)})`);
-      bg.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
-      ovCtx.fillStyle = bg;
-      ovCtx.beginPath();
-      ovCtx.arc(bx, by, 20, 0, Math.PI * 2);
-      ovCtx.fill();
 
-      ovCtx.beginPath();
-      ovCtx.arc(bx, by, 6, 0, Math.PI * 2);
-      ovCtx.fillStyle = `rgba(255, 250, 236, ${alpha.toFixed(3)})`;
-      ovCtx.fill();
+      for (const p of placed) {
+        const rgb = p.rgb || [244, 201, 107];
+        const a = p.alpha;
+        const subtle = !!p.subtle;
+        ovCtx.save();
+        ovCtx.globalAlpha = subtle ? a * 0.72 : a;
+
+        // Soft pulsing anchor dot at exact map coordinate
+        const pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + p.ax * 0.01);
+        if (!subtle) {
+          ovCtx.beginPath();
+          ovCtx.arc(p.ax, p.ay, 9 + pulse * 7, 0, Math.PI * 2);
+          ovCtx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${(0.52 * (1 - pulse * 0.5)).toFixed(3)})`;
+          ovCtx.lineWidth = 1.6;
+          ovCtx.stroke();
+        }
+        ovCtx.beginPath();
+        ovCtx.arc(p.ax, p.ay, subtle ? 3.5 : 5, 0, Math.PI * 2);
+        ovCtx.fillStyle = subtle ? `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.85)` : '#fff9ea';
+        ovCtx.fill();
+
+        // Crisp 1.2px hairline leader line from map pin to label anchor
+        const elbowX = p.ax + (p.lx - p.ax) * 0.58;
+        ovCtx.beginPath();
+        ovCtx.moveTo(p.ax, p.ay);
+        ovCtx.lineTo(elbowX, p.ly);
+        ovCtx.lineTo(p.lx, p.ly);
+        ovCtx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${subtle ? 0.52 : 0.82})`;
+        ovCtx.lineWidth = subtle ? 1.0 : 1.5;
+        ovCtx.stroke();
+
+        // Clean typographic label (no bulky opaque box — high legibility soft shadow)
+        ovCtx.textAlign = p.side === 'right' ? 'left' : 'right';
+        ovCtx.textBaseline = 'middle';
+        const tx = p.lx + (p.side === 'right' ? 10 : -10);
+
+        ovCtx.shadowColor = 'rgba(0, 0, 0, 0.94)';
+        ovCtx.shadowBlur = 10;
+        ovCtx.shadowOffsetY = 2;
+
+        ovCtx.font = subtle ? '700 18px NotoSansLocal, sans-serif' : '700 22px NotoSansLocal, sans-serif';
+        ovCtx.fillStyle = subtle ? 'rgba(230, 236, 245, 0.86)' : '#fffaf0';
+        ovCtx.fillText(p.title, tx, p.sub ? p.ly - 10 : p.ly);
+
+        if (p.sub) {
+          ovCtx.font = '400 16px NotoSansLocal, sans-serif';
+          ovCtx.fillStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${subtle ? 0.80 : 0.94})`;
+          ovCtx.fillText(p.sub, tx, p.ly + 14);
+        }
+        ovCtx.restore();
+      }
     }
 
-    // Position floating chip with horizontal viewport clamping so nothing clips off-screen
-    function placeChip(el, normPt, cam, alpha, offsetX, offsetY) {
-      if (alpha <= 0.01) { el.style.opacity = '0'; return; }
-      const [px, py] = projectNorm(normPt[0], normPt[1], cam);
-      const clampedX = Math.max(215, Math.min(W - 215, px + (offsetX || 0)));
-      const clampedY = Math.max(240, Math.min(H - 260, py + (offsetY || -36)));
-      el.style.left = clampedX.toFixed(1) + 'px';
-      el.style.top = clampedY.toFixed(1) + 'px';
-      el.style.opacity = alpha.toFixed(3);
-    }
+    // ------------------------------------------------------------------
+    // 4. Free-Floating Editorial Title Controller (Unconstrained Placement)
+    // ------------------------------------------------------------------
+    const ANCHOR_PRESETS = {
+      'top-left':     { left: '68px',  right: 'auto', top: '148px', bottom: 'auto', align: 'align-left' },
+      'top-right':    { left: 'auto',  right: '68px', top: '148px', bottom: 'auto', align: 'align-right' },
+      'bottom-left':  { left: '68px',  right: 'auto', top: 'auto',  bottom: '185px', align: 'align-left' },
+      'bottom-right': { left: 'auto',  right: '68px', top: 'auto',  bottom: '185px', align: 'align-right' },
+      'mid-left':     { left: '68px',  right: 'auto', top: '380px', bottom: 'auto', align: 'align-left' },
+      'mid-right':    { left: 'auto',  right: '68px', top: '380px', bottom: 'auto', align: 'align-right' }
+    };
 
-    function setHero(el, t, tIn, tOut) {
-      const a = smoothstep(tIn, tIn + 0.65, t) * (1 - smoothstep(tOut - 0.55, tOut, t));
-      el.style.opacity = a.toFixed(3);
-      el.style.transform = `translateY(${((1 - smoothstep(tIn, tIn + 0.70, t)) * 18).toFixed(1)}px)`;
-    }
-
-    function setMilestone(t, cards) {
-      for (const c of cards) {
-        if (t >= c.in && t <= c.out) {
-          const a = smoothstep(c.in, c.in + 0.45, t) * (1 - smoothstep(c.out - 0.45, c.out, t));
-          elCardTitle.textContent = c.title;
-          elCardDesc.textContent = c.desc;
-          elCard.style.opacity = a.toFixed(3);
+    function setFreeTitle(t, titles) {
+      for (const item of titles) {
+        if (t >= item.in && t <= item.out) {
+          const fadeIn = smoothstep(item.in, item.in + 0.65, t);
+          const fadeOut = 1 - smoothstep(item.out - 0.55, item.out, t);
+          const a = fadeIn * fadeOut;
+          const preset = ANCHOR_PRESETS[item.anchor || 'top-left'] || ANCHOR_PRESETS['top-left'];
+          elFT.className = 'free-title ' + (item.align || preset.align);
+          elFT.style.left = item.left || preset.left;
+          elFT.style.right = item.right || preset.right;
+          elFT.style.top = item.top || preset.top;
+          elFT.style.bottom = item.bottom || preset.bottom;
+          elFT.style.opacity = a.toFixed(3);
+          elFT.style.transform = `translateY(${((1 - fadeIn) * 16).toFixed(1)}px)`;
+          elFTYear.textContent = item.year || '';
+          elFTHeading.textContent = item.heading || '';
+          elFTSub.textContent = item.sub || '';
           return;
         }
       }
-      elCard.style.opacity = '0';
+      elFT.style.opacity = '0';
     }
 
-    // --- Customize cameraState(t) and seek(t) for your story ---
+    // ------------------------------------------------------------------
+    // 5. Convergence Light Beam (for 2025 Mergers / Split Transitions)
+    // ------------------------------------------------------------------
+    function drawConvergenceBeam(fromLatLon, toLatLon, cam, u, rgb, alpha) {
+      if (u <= 0.01 || alpha <= 0.01) return;
+      const nA = latLonToNorm(fromLatLon[0], fromLatLon[1]);
+      const nB = latLonToNorm(toLatLon[0], toLatLon[1]);
+      const [x0, y0] = projectNorm(nA[0], nA[1], cam);
+      const [x1, y1] = projectNorm(nB[0], nB[1], cam);
+      const cx = (x0 + x1) * 0.5;
+      const cy = (y0 + y1) * 0.5 - Math.hypot(x1 - x0, y1 - y0) * 0.18;
+
+      ovCtx.save();
+      ovCtx.globalAlpha = alpha;
+      ovCtx.beginPath();
+      const steps = 28;
+      const maxS = Math.max(1, Math.floor(steps * clamp01(u)));
+      for (let i = 0; i <= maxS; i++) {
+        const s = (i / steps);
+        const inv = 1 - s;
+        const px = inv * inv * x0 + 2 * inv * s * cx + s * s * x1;
+        const py = inv * inv * y0 + 2 * inv * s * cy + s * s * y1;
+        if (i === 0) ovCtx.moveTo(px, py);
+        else ovCtx.lineTo(px, py);
+      }
+      ovCtx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.85)`;
+      ovCtx.shadowColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.90)`;
+      ovCtx.shadowBlur = 14;
+      ovCtx.lineWidth = 3.0;
+      ovCtx.lineCap = 'round';
+      ovCtx.stroke();
+      ovCtx.restore();
+    }
+
+    // ------------------------------------------------------------------
+    // Example Scene Choreography — Customize cameraState(t) and seek(t)
+    // ------------------------------------------------------------------
     const N_START  = latLonToNorm(D.places.start[0], D.places.start[1]);
     const N_TARGET = latLonToNorm(D.places.target[0], D.places.target[1]);
 
     function cameraState(t) {
       if (t <= 4.5) {
-        return interpScaleAware(N_START, 5.1, N_TARGET, 13.4, smootherstep(0.4, 4.5, t));
+        return interpScaleAware(N_START, 5.2, N_TARGET, 13.4, smootherstep(0.3, 4.5, t));
       }
       const u = clamp01((t - 4.5) / Math.max(1, D.duration - 4.5));
-      return { camNormX: N_TARGET[0], camNormY: N_TARGET[1], z: 13.4 + 0.25 * u };
+      return { camNormX: N_TARGET[0], camNormY: N_TARGET[1], z: 13.4 + 0.28 * u };
     }
 
-    const STYLE_CRIMSON = {
-      casingWidth: 11, mainWidth: 5.5, coreWidth: 1.9, shadowBlur: 18, sparkRadius: 30,
-      glowRgb: [255, 59, 48], mainStroke: '#ff3b30', coreStroke: 'rgba(255, 224, 150, 0.94)'
+    const STYLE_GOLD = {
+      casingWidth: 9, mainWidth: 4.5, coreWidth: 1.6, shadowBlur: 18, sparkRadius: 28,
+      glowRgb: [244, 196, 86], mainStroke: '#f4c96b', coreStroke: 'rgba(255, 250, 232, 0.95)'
     };
+    const STYLE_SUBTLE = {
+      casingWidth: 0, mainWidth: 1.8, coreWidth: 0, shadowBlur: 6, sparkRadius: 0,
+      dashed: true, noSpark: true,
+      glowRgb: [185, 205, 230], mainStroke: 'rgba(210, 224, 242, 0.65)', coreStroke: 'transparent'
+    };
+
+    const FREE_TITLES = [
+      {
+        in: 4.6, out: D.duration - 1.0,
+        anchor: 'top-left',
+        year: 'CỬA NGÕ DI SẢN • NINH BÌNH',
+        heading: 'PHƯỜNG TRUNG SƠN',
+        sub: 'Trái tim phòng tuyến Tam Điệp xưa'
+      }
+    ];
 
     window.seek = function(t) {
       const cam = cameraState(t);
       renderMap(cam);
       ovCtx.clearRect(0, 0, W, H);
 
-      elCorners.style.opacity = (smoothstep(0.6, 1.4, t) * 0.85).toFixed(3);
-      elCountry.style.opacity = (smoothstep(0.1, 0.6, t) * (1 - smoothstep(1.7, 2.3, t))).toFixed(3);
-      setHero(elHero, t, 4.6, D.duration - 0.8);
+      drawAtmosphere(t, cam, 1.0);
 
-      if (D.polys && D.polys.ward) {
-        const pts = projectPoly(D.polys.ward, cam);
+      if (D.polys && D.polys.wardOld) {
+        const pts = projectPoly(D.polys.wardOld, cam);
         const drawU = easeOutCubic(clamp01((t - 4.6) / 3.0));
-        const fillA = smoothstep(7.2, 8.2, t) * 0.16;
-        const spotA = smoothstep(4.8, 7.6, t) * 0.34;
-        drawSpotlightAndFill(pts, spotA, [255, 59, 48], fillA, 20);
-        drawSelfDrawingOutline(pts, drawU, 1.0, 7.6, t, STYLE_CRIMSON);
+        const fillA = smoothstep(7.0, 8.2, t) * 0.14;
+        const spotA = smoothstep(4.8, 7.6, t) * 0.30;
+        drawSpotlightAndFill(pts, spotA, [244, 196, 86], fillA, 22);
+        drawSelfDrawingOutline(pts, drawU, 1.0, 7.6, t, STYLE_GOLD);
       }
 
+      if (D.polys && D.polys.neighborSubtle) {
+        const ptsSub = projectPoly(D.polys.neighborSubtle, cam);
+        const subA = smoothstep(6.2, 7.4, t);
+        drawSelfDrawingOutline(ptsSub, 1.0, subA, 0, t, STYLE_SUBTLE);
+      }
+
+      const callouts = [];
       if (D.places && D.places.landmark) {
-        const nLm = latLonToNorm(D.places.landmark[0], D.places.landmark[1]);
-        const chipA = smoothstep(6.0, 6.8, t) * (1 - smoothstep(D.duration - 1.2, D.duration - 0.5, t));
-        drawBeacon(nLm, cam, t, 6.0, chipA, [255, 209, 102]);
-        placeChip(elChip, nLm, cam, chipA, 0, -48);
+        callouts.push({
+          lat: D.places.landmark[0],
+          lon: D.places.landmark[1],
+          title: 'ĐỊA DANH LỊCH SỬ',
+          sub: 'Nhãn dính trực tiếp vào tọa độ bản đồ',
+          alpha: smoothstep(5.8, 6.6, t) * (1 - smoothstep(D.duration - 1.2, D.duration - 0.5, t)),
+          rgb: [244, 201, 107]
+        });
       }
-
-      setMilestone(t, [
-        { in: 5.5, out: D.duration - 1.0, title: 'MỐC LỊCH SỬ TIÊU BIỂU', desc: 'Thay bằng nội dung khớp chính xác với lời thoại Vbee.' }
-      ]);
+      drawMapPinnedCallouts(callouts, cam, t);
+      setFreeTitle(t, FREE_TITLES);
 
       elFadeBlack.style.opacity = smoothstep(D.duration - 1.2, D.duration, t).toFixed(3);
     };
 
-    // seek2mp4 waits for window.ready before capturing frame 0
     window.ready = Promise.all([
       document.fonts.ready,
       ...D.atlases.map(a => new Promise((resolve, reject) => {
