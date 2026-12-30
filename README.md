@@ -1,43 +1,47 @@
-# Satellite Map Documentary Video Skill (`Skill_video_bd`) — Cinema v2
+# Satellite Map Documentary & Liquid Glass Video Skill (`Skill_video_bd`) — v3
 
-Agent Skill để tự động tạo **video tài liệu bản đồ vệ tinh điện ảnh (Cinema v2)** — zoom vệ tinh, khoanh vùng tự vẽ, biến đổi địa giới cũ/mới chuẩn xác, thuyết minh giọng đọc Vbee kèm nhạc nền giao hưởng & SFX đồng bộ (dọc 9:16 cho TikTok/Reels/Shorts hoặc ngang 16:9), render siêu tốc bằng **[seek2mp4](https://github.com/TongDucThanhNam/seek2mp4)**.
+Agent Skill để tự động tạo **video bản đồ vệ tinh dọc 9:16 (Liquid Glass v3)** hoặc **phim tài liệu bản đồ điện ảnh (Cinema v2)** — zoom vệ tinh mượt, khoanh vùng hành chính chuẩn xác tiền/hậu 2025, thẻ kính trong suốt Liquid Glass (`backdrop-filter`), lời thoại kể chuyện Vbee Thanh Long / Anh Khôi, nhạc nền & SFX thật từ Mixkit, và render đa luồng 60 fps siêu ổn định bằng **[seek2mp4](https://github.com/TongDucThanhNam/seek2mp4)**.
 
-## Điểm mới ở phiên bản Cinema v2
+## Điểm mới ở phiên bản v3 (Mobile-First Liquid Glass & Clean Cartography)
 
-- **Ranh giới hành chính 2 nguồn (Chống nhầm xã cũ ↔ phường mới sau sáp nhập 2025)**:
-  - Hỗ trợ trực tiếp **`--source gadm41`** trong `fetch_boundary.py` để trích xuất **đầy đủ 100% các xã/phường tiền-2025** của cả huyện/thị xã/thành phố (xuất hàng loạt bằng `--export-dir`), kèm kiểm tra đối chiếu diện tích & tâm (`--compare-with`) để không bao giờ vẽ nhầm đa giác phường mới 2025 cho tên xã cũ.
-  - Hỗ trợ **`--source osm`** cho ranh giới hiện hành sau 01/07/2025 và tự động phát hiện đường biên lãnh hải ngoài khơi đối với các tỉnh ven biển.
-- **Khung hình Điện ảnh Trầm hùng & Sạch tuyệt đối**:
-  - **Bỏ thanh timeline** và **bỏ hộp phụ đề đáy** để bản đồ vệ tinh thoáng 100%.
-  - **Tiêu đề tự do (`setFreeTitle`)**: đặt lệch linh hoạt vào các góc thoáng của từng cảnh thay vì căn giữa cứng nhắc.
-  - **Nhãn dính trực tiếp vào tọa độ bản đồ (`drawMapPinnedCallouts`)**: có điểm neo sáng + đường dẫn mảnh tự trượt theo camera + thuật toán tự giãn chống đè chữ khi hiển thị đồng thời nhiều xã/phường.
-  - **Lớp khí quyển & hiệu ứng động xác định (deterministic)**: mây/sương núi trôi parallax, ánh sáng địa hình nổi khối, bụi lửa chiến trường nhẹ, viền mảnh cho xã huyện lân cận, và tia sáng hội tụ sáp nhập.
-- **Quy trình Kiểm chứng Sử liệu Bắt buộc (`references/historical-fact-check.md`)**: checklist đối chiếu nguồn sử liệu chính thống, tách bạch chính sử vs. truyền thuyết (*"tương truyền"*), tách rõ mốc sáng tác/quyết định vs. khắc bia/hiệu lực trước khi tổng hợp giọng đọc Vbee.
-
-## Tính năng cốt lõi
-
-- **Tải ảnh vệ tinh đa tầng tự động** (`z5` → `z20`) từ Google Satellite (`lyrs=s`, sạch chữ) và ghép thành các atlas khu vực nhỏ gọn, có fallback tầng cha khi gặp ô biển 404.
-- **Chuyển động camera mượt chuẩn điện ảnh**: zoom logarit đồng bộ tỉ lệ (Google Earth style) và bay vòng cung parabol (arc-flight) giữa các địa danh.
-- **Giọng đọc tiếng Việt Vbee TTS + Mix âm thanh đa tầng**: tự động cắt khoảng lặng, chuẩn hóa `-16 LUFS`, xuất `audio_timeline.json` khớp từng chặng video đến từng mili-giây, hỗ trợ trộn nhạc nền giao hưởng (sidechain ducking) + SFX đồng bộ từng animation.
-- **Render đa luồng bằng `seek2mp4`**: kiểm duyệt nhanh `1 fps` trước khi xuất bản chính thức `1080×1920 @ 60 fps` ghép sẵn âm thanh `AAC 48kHz`.
+- **Hệ thống thẻ kính trong suốt Liquid Glass (`templates/liquid_glass_9x16.html` + `templates/liquid_glass.css`)**:
+  - Hiệu ứng kính lỏng trong suốt thực sự (`backdrop-filter: blur(26px) saturate(185%) brightness(0.84)` + viền sáng specular) để bản đồ vệ tinh mờ xuyên qua lớp kính mà chữ trắng `Be Vietnam Pro` vẫn cực kỳ sắc nét, dễ đọc trên điện thoại.
+  - **Bỏ hoàn toàn thanh chương phía trên** để khung hình gọn và thoáng tối đa.
+  - **Tuân thủ tuyệt đối vùng an toàn 9:16 (TikTok / Reels / Shorts Safe Zone)**: `top >= 200px`, `bottom >= 380px`, `left >= 60px`, `right >= 150px` (kèm công cụ kiểm định tự động `scripts/qa_safezone_overlay.py`).
+  - **3 bố cục dọc luân phiên**: Full bản đồ + nhãn tọa độ kính mờ (Layout A), Bản đồ trên + Thẻ kính KPI/Biểu đồ động dưới (Layout B), Khung ảnh HD tư liệu kính mờ trên nền bản đồ Gaussian Blur 1/4-res siêu nhanh (Layout C).
+- **Animation ranh giới tỉnh thành sạch, không vệt sáng (`drawCleanProvince` & `drawCleanRoute`)**:
+  - Làm mượt đường biên đa giác bằng thuật toán Chaikin, tô nền trong suốt sắc nét kết hợp viền biên tập sắc cạnh — **loại bỏ hoàn toàn hiệu ứng glow, tia lửa hay vệt sáng rối mắt**.
+  - Chuyển cảnh sáp nhập địa giới 2025 (`11 → 6` tỉnh hoặc xã/phường mới) bằng hiệu ứng hòa tan ranh giới cũ sang vùng màu mới gọn gàng.
+- **Nhạc nền & SFX thật từ Mixkit (`scripts/mix_mixkit_audio.py`)**:
+  - Tự động tải, chuẩn hóa RMS và crossfade mượt 3 bản nhạc nền tài liệu thật + 4 SFX bản quyền mở từ Mixkit, hòa âm cùng giọng đọc **Vbee Thanh Long** (`hn_male_thanhlong_talk_48k-fhg`) với `sidechaincompress` ducking `-21dB` và master `-15.5 LUFS`.
+- **Render 60 fps phân đoạn nối tiếp không lo timeout (`scripts/render_chunked_60fps.sh`)**:
+  - Hỗ trợ tham số `?offset=<sec>` ngay trong template HTML để render video 3–5 phút 60 fps thành các đoạn 27 giây, tự động bỏ qua đoạn đã xong và ghép lossless với `+faststart`.
+- **Quy chuẩn kể chuyện dễ hiểu (`references/liquid-glass-and-storytelling.md`)**:
+  - Tập trung giải thích **vì sao** theo mạch nhân quả đời thường cho người xem phổ thông, tránh văn phong báo cáo hành chính khô cứng và tránh từ ngữ hoa mỹ sáo rỗng.
 
 ## Cấu trúc thư mục
 
 ```text
 Skill_video_bd/
-├── SKILL.md                             # Hướng dẫn chuẩn Cinema v2 cho AI Agent
-├── README.md                            # Tài liệu sử dụng
+├── SKILL.md                                     # Hướng dẫn chuẩn v3 cho AI Agent
+├── README.md                                    # Tài liệu tổng quan
 ├── scripts/
-│   ├── setup_seek2mp4.sh                # Cài đặt ffmpeg, font Noto tiếng Việt, Python libs và seek2mp4
-│   ├── fetch_boundary.py                # Tải ranh giới OSM (mới) & GADM 4.1 (tiền-2025) + kiểm tra chống nhầm
-│   ├── build_tile_atlases.py            # Tải song song tile vệ tinh z5–z20 và ghép atlas
-│   └── generate_vbee_voiceover.py       # Tạo giọng đọc Vbee theo từng chặng + trộn file master + timeline JSON
+│   ├── setup_seek2mp4.sh                        # Cài đặt ffmpeg, font tiếng Việt, Python libs và seek2mp4
+│   ├── fetch_boundary.py                        # Tải ranh giới OSM (mới) & GADM 4.1 (tiền-2025)
+│   ├── build_tile_atlases.py                    # Tải song song tile vệ tinh z5–z20 và ghép atlas
+│   ├── generate_vbee_voiceover.py               # Tạo giọng đọc Vbee (Thanh Long / Anh Khôi) + timeline JSON
+│   ├── mix_mixkit_audio.py                      # Tải & hòa âm BGM + SFX Mixkit thật với sidechain ducking
+│   ├── qa_safezone_overlay.py                   # Xuất bộ khung hình QA phủ lưới Safe Zone 9:16
+│   └── render_chunked_60fps.sh                  # Render 60 fps phân đoạn có thể tiếp tục & ghép lossless
 ├── templates/
-│   └── scene_template.html              # Mẫu Cinema v2: không timeline, không phụ đề đáy, nhãn dính tọa độ & khí quyển
+│   ├── liquid_glass_9x16.html                   # Mẫu v3: Liquid Glass 9:16, không thanh chương, ranh giới không vệt sáng
+│   ├── liquid_glass.css                         # Hệ thống thiết kế CSS Liquid Glass trong suốt + biểu đồ động
+│   └── scene_template.html                      # Mẫu Cinema v2 điện ảnh khí quyển cho phim sử liệu
 └── references/
-    ├── historical-fact-check.md         # Quy trình bắt buộc kiểm chứng sử liệu & ranh giới cũ/mới
-    ├── camera-math.md                   # Công thức Web Mercator, pan-zoom theo tỉ lệ và bay vòng cung
-    └── vbee-and-seek2mp4-notes.md       # Các lưu ý kỹ thuật quan trọng về Vbee API và seek2mp4
+    ├── liquid-glass-and-storytelling.md         # Quy chuẩn Liquid Glass, bản đồ sạch & văn phong kể chuyện
+    ├── historical-fact-check.md                 # Quy trình kiểm chứng dữ liệu & ranh giới cũ/mới
+    ├── camera-math.md                           # Công thức Web Mercator, pan-zoom theo tỉ lệ & bay vòng cung
+    └── vbee-and-seek2mp4-notes.md               # Lưu ý kỹ thuật về Vbee API, Mixkit và seek2mp4
 ```
 
 ## Cài đặt làm Skill cho Agent
@@ -59,23 +63,7 @@ git clone https://github.com/QTRUNGGG/Skill_video_bd.git ~/.claude/skills/satell
 bash scripts/setup_seek2mp4.sh
 ```
 
-### Biến môi trường cho giọng đọc Vbee (tùy chọn)
+### Biến môi trường cho giọng đọc Vbee
 
 - `TTS_API_KEY`: Bearer token từ bảng điều khiển Vbee.
-- `VBEE_APP_ID_RAW`: App ID của ứng dụng Vbee (dùng trong JSON body khi gọi `https://vbee.vn/api/v1/tts`).
-
-## Ví dụ sử dụng nhanh `fetch_boundary.py`
-
-```bash
-# 1. Xuất đầy đủ TẤT CẢ xã/phường cũ (tiền-2025) của TP Tam Điệp từ GADM 4.1
-python3 scripts/fetch_boundary.py \
-  --source gadm41 --level 3 \
-  --province "Ninh Bình" --district "Tam Điệp" \
-  --export-dir workspace/old_units
-
-# 2. Tải ranh giới phường mới sau 01/07/2025 từ OpenStreetMap
-python3 scripts/fetch_boundary.py \
-  --source osm \
-  --query "Phường Trung Sơn, Ninh Bình, Vietnam" \
-  --out workspace/trung_son_new.geojson
-```
+- `VBEE_APP_ID_RAW`: App ID của ứng dụng Vbee (truyền trong JSON body khi gọi `https://vbee.vn/api/v1/tts`).

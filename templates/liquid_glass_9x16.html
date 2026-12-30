@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
+<title>Kinh tế vùng Đồng bằng sông Hồng (9:16 Hybrid Liquid Glass V2)</title>
+<link rel="stylesheet" href="./liquid_glass.css" />
+</head>
+<body>
+  <canvas id="mapCanvas" width="1080" height="1920"></canvas>
+  <canvas id="overlayCanvas" width="1080" height="1920"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Strict 9:16 Safe Zone Stage: top=200, bottom=380, left=60, right=150 (870x1340) -->
+  <div id="safeStage">
+    <div id="topHeader">
+      <div class="glass-liquid" id="heroTitleBox">
+        <div class="hero-kicker" id="heroKicker"></div>
+        <div class="hero-h1" id="heroH1"></div>
+        <div class="hero-sub" id="heroSub"></div>
+      </div>
+    </div>
+
+    <!-- Layout B: Bottom Translucent Liquid Glass Data / Chart Card -->
+    <div class="glass-liquid" id="dataCard"></div>
+
+    <!-- Layout C: Centered Photo Translucent Liquid Glass Frame -->
+    <div class="glass-liquid" id="photoCard">
+      <div class="photo-viewport">
+        <img id="photoImg" alt="" />
+        <div class="photo-chip" id="photoChip"></div>
+      </div>
+      <div class="photo-footer">
+        <div class="photo-title" id="photoTitle"></div>
+        <div class="photo-desc" id="photoDesc"></div>
+        <div class="photo-stat-strip" id="photoStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="fadeBlack"></div>
+
+  <script src="./data.js"></script>
+  <script>
+  (() => {
+    const D = window.SCENE_DATA;
+    const W = 1080;
+    const H = 1920;
+
+    // Strict Safe Zone bounds for canvas map-pinned labels
+    const SZ_LEFT = 72;
+    const SZ_RIGHT = W - 162;  // 918
+    const SZ_TOP = 225;
+    const SZ_BOTTOM = H - 400; // 1520
+
+    const mapCanvas = document.getElementById('mapCanvas');
+    const mapCtx = mapCanvas.getContext('2d', { alpha: false });
+    mapCtx.imageSmoothingEnabled = true;
+    mapCtx.imageSmoothingQuality = 'high';
+
+    const ovCanvas = document.getElementById('overlayCanvas');
+    const ovCtx = ovCanvas.getContext('2d');
+
+    const spotCanvas = document.createElement('canvas');
+    spotCanvas.width = W;
+    spotCanvas.height = H;
+    const spotCtx = spotCanvas.getContext('2d');
+
+    const elHeroBox = document.getElementById('heroTitleBox');
+    const elHeroKicker = document.getElementById('heroKicker');
+    const elHeroH1 = document.getElementById('heroH1');
+    const elHeroSub = document.getElementById('heroSub');
+    const elDataCard = document.getElementById('dataCard');
+    const elPhotoCard = document.getElementById('photoCard');
+    const elPhotoImg = document.getElementById('photoImg');
+    const elPhotoChip = document.getElementById('photoChip');
+    const elPhotoTitle = document.getElementById('photoTitle');
+    const elPhotoDesc = document.getElementById('photoDesc');
+    const elPhotoStats = document.getElementById('photoStats');
+    const elFadeBlack = document.getElementById('fadeBlack');
+
+    const atlasesByZ = {};
+    const atlasImages = {};
+    const photoImages = {};
+    for (const a of D.atlases) {
+      if (!atlasesByZ[a.z]) atlasesByZ[a.z] = [];
+      atlasesByZ[a.z].push(a);
+    }
+
+    // Pre-smooth every polygon ring once via 1-pass Chaikin corner-cutting
+    // for sleek, clean editorial vector boundaries (zero jaggedness)
+    const smoothPolys = {};
+    function chaikinClosed(ring) {
+      if (!ring || ring.length < 4) return ring;
+      const out = [];
+      const n = ring.length;
+      for (let i = 0; i < n; i++) {
+        const p0 = ring[i];
+        const p1 = ring[(i + 1) % n];
+        out.push([0.75 * p0[0] + 0.25 * p1[0], 0.75 * p0[1] + 0.25 * p1[1]]);
+        out.push([0.25 * p0[0] + 0.75 * p1[0], 0.25 * p0[1] + 0.75 * p1[1]]);
+      }
+      return out;
+    }
+    for (const [k, ring] of Object.entries(D.polys)) {
+      smoothPolys[k] = chaikinClosed(ring);
+    }
+
+    // Pure deterministic math helpers
+    function clamp01(x) { return x < 0 ? 0 : (x > 1 ? 1 : x); }
+    function smoothstep(e0, e1, x) {
+      const t = clamp01((x - e0) / (e1 - e0));
+      return t * t * (3 - 2 * t);
+    }
+    function smootherstep(e0, e1, x) {
+      const t = clamp01((x - e0) / (e1 - e0));
+      return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+    function easeOutCubic(t) { const u = clamp01(t); return 1 - Math.pow(1 - u, 3); }
+    function easeInOutCubic(t) {
+      const u = clamp01(t);
+      return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    }
+
+    function latLonToNorm(lat, lon) {
+      const x = (lon + 180) / 360;
+      const rad = lat * Math.PI / 180;
+      const y = (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2;
+      return [x, y];
+    }
+
+    function interpScaleAware(nA, zA, nB, zB, u) {
+      const z = zA + (zB - zA) * u;
+      let panU;
+      if (Math.abs(zB - zA) < 0.08) {
+        panU = u;
+      } else {
+        const sA = Math.pow(2, -zA);
+        const sB = Math.pow(2, -zB);
+        const sC = Math.pow(2, -z);
+        panU = Math.pow(clamp01((sA - sC) / (sA - sB)), 0.88);
+      }
+      return {
+        camNormX: nA[0] + (nB[0] - nA[0]) * panU,
+        camNormY: nA[1] + (nB[1] - nA[1]) * panU,
+        z
+      };
+    }
+
+    function interpArcFlight(nA, zA, nB, zB, zMid, u) {
+      const ue = smootherstep(0, 1, u);
+      const z = u <= 0.5
+        ? zA + (zMid - zA) * easeInOutCubic(u * 2)
+        : zMid + (zB - zMid) * easeInOutCubic((u - 0.5) * 2);
+      const panU = smootherstep(0.10, 0.90, ue);
+      return {
+        camNormX: nA[0] + (nB[0] - nA[0]) * panU,
+        camNormY: nA[1] + (nB[1] - nA[1]) * panU,
+        z
+      };
+    }
+
+    function pickCoveringAtlas(tz, cam) {
+      const list = atlasesByZ[tz];
+      if (!list || list.length === 0) return null;
+      const worldTiles = Math.pow(2, tz);
+      const tx = cam.camNormX * worldTiles;
+      const ty = cam.camNormY * worldTiles;
+      let best = null;
+      let bestScore = -1e9;
+      for (const a of list) {
+        const mx = Math.min(tx - a.x0, a.x1 + 1 - tx);
+        const my = Math.min(ty - a.y0, a.y1 + 1 - ty);
+        const score = Math.min(mx, my);
+        if (score > bestScore) { bestScore = score; best = a; }
+      }
+      return bestScore > 0.15 ? best : null;
+    }
+
+    function drawAtlas(a, cam, alpha) {
+      const img = atlasImages[a.id];
+      if (!img) return;
+      const scale = Math.pow(2, a.z - cam.z);
+      const worldSize = 256 * Math.pow(2, a.z);
+      const cx = cam.camNormX * worldSize;
+      const cy = cam.camNormY * worldSize;
+      const sx = cx - a.x0 * 256 - (W / 2) * scale;
+      const sy = cy - a.y0 * 256 - (H / 2) * scale;
+      mapCtx.save();
+      mapCtx.globalAlpha = alpha;
+      mapCtx.drawImage(img, sx, sy, W * scale, H * scale, 0, 0, W, H);
+      mapCtx.restore();
+    }
+
+    function renderMap(cam) {
+      mapCtx.fillStyle = '#07111e';
+      mapCtx.fillRect(0, 0, W, H);
+
+      for (const baseZ of [7, 9, 11]) {
+        if (cam.z >= baseZ + 0.5) {
+          const ab = pickCoveringAtlas(baseZ, cam);
+          if (ab) drawAtlas(ab, cam, 1.0);
+        }
+      }
+
+      const zLo = Math.max(5, Math.min(14, Math.floor(cam.z)));
+      const zHi = Math.max(5, Math.min(14, zLo + 1));
+      const aLo = pickCoveringAtlas(zLo, cam);
+      const aHi = pickCoveringAtlas(zHi, cam);
+
+      if (!aHi && aLo) { drawAtlas(aLo, cam, 1.0); return; }
+      if (aHi && !aLo) { drawAtlas(aHi, cam, 1.0); return; }
+      if (!aLo && !aHi) {
+        for (let fz = zLo - 1; fz >= 5; fz--) {
+          const af = pickCoveringAtlas(fz, cam);
+          if (af) { drawAtlas(af, cam, 1.0); return; }
+        }
+        return;
+      }
+
+      const frac = cam.z - zLo;
+      const wHi = smoothstep(0.15, 0.85, frac);
+      if (zLo === zHi || wHi <= 0.001) drawAtlas(aLo, cam, 1.0);
+      else if (wHi >= 0.999) drawAtlas(aHi, cam, 1.0);
+      else { drawAtlas(aLo, cam, 1.0); drawAtlas(aHi, cam, wHi); }
+    }
+
+    function projectNorm(nx, ny, cam) {
+      const worldSize = 256 * Math.pow(2, cam.z);
+      return [W / 2 + (nx - cam.camNormX) * worldSize, H / 2 + (ny - cam.camNormY) * worldSize];
+    }
+
+    function projectPoly(polyNorm, cam) {
+      const worldSize = 256 * Math.pow(2, cam.z);
+      const out = new Array(polyNorm.length);
+      for (let i = 0; i < polyNorm.length; i++) {
+        out[i] = [
+          W / 2 + (polyNorm[i][0] - cam.camNormX) * worldSize,
+          H / 2 + (polyNorm[i][1] - cam.camNormY) * worldSize
+        ];
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // CLEAN EDITORIAL CARTOGRAPHY STYLES — ZERO GLOW / ZERO LIGHT STREAKS
+    // =========================================================================
+    const POLY_STYLES = {
+      cyan: {
+        casingWidth: 5.0, mainWidth: 2.8,
+        fillRgb: [14, 165, 233], mainStroke: '#7dd3fc', dashed: false
+      },
+      gold: {
+        casingWidth: 5.0, mainWidth: 2.8,
+        fillRgb: [245, 158, 11], mainStroke: '#fcd34d', dashed: false
+      },
+      emerald: {
+        casingWidth: 4.8, mainWidth: 2.6,
+        fillRgb: [16, 185, 129], mainStroke: '#6ee7b7', dashed: false
+      },
+      alert: {
+        casingWidth: 5.0, mainWidth: 2.8,
+        fillRgb: [239, 68, 68], mainStroke: '#fca5a5', dashed: false
+      },
+      subtle: {
+        casingWidth: 0, mainWidth: 1.9,
+        fillRgb: [226, 232, 240], mainStroke: 'rgba(241, 245, 249, 0.72)', dashed: true
+      }
+    };
+
+    function traceClosedPoly(ctx, pts) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+    }
+
+    function polyCentroid(pts) {
+      let sx = 0, sy = 0;
+      for (let i = 0; i < pts.length; i++) { sx += pts[i][0]; sy += pts[i][1]; }
+      return [sx / pts.length, sy / pts.length];
+    }
+
+    function drawSpotlightAndFill(pts, spotAlpha, fillRgb, fillAlpha, blurPx) {
+      if (spotAlpha > 0.002) {
+        spotCtx.clearRect(0, 0, W, H);
+        spotCtx.fillStyle = `rgba(5, 11, 22, ${spotAlpha.toFixed(4)})`;
+        spotCtx.fillRect(0, 0, W, H);
+        spotCtx.save();
+        spotCtx.globalCompositeOperation = 'destination-out';
+        spotCtx.filter = `blur(${blurPx}px)`;
+        traceClosedPoly(spotCtx, pts);
+        spotCtx.fillStyle = '#000';
+        spotCtx.fill();
+        spotCtx.restore();
+        ovCtx.drawImage(spotCanvas, 0, 0);
+      }
+      if (fillAlpha > 0.002) {
+        ovCtx.save();
+        traceClosedPoly(ovCtx, pts);
+        ovCtx.fillStyle = `rgba(${fillRgb[0]}, ${fillRgb[1]}, ${fillRgb[2]}, ${fillAlpha.toFixed(4)})`;
+        ovCtx.fill();
+        ovCtx.restore();
+      }
+    }
+
+    // Clean Editorial Province Highlight: smooth fill + crisp non-glowing outline (NO sparks, NO glow, NO light streaks)
+    function drawCleanProvince(pts, revealU, opacity, fillAlpha, spotAlpha, style) {
+      if (revealU <= 0.002 || opacity <= 0.002 || !pts || !pts.length) return;
+      const u = easeOutCubic(revealU);
+      const effAlpha = opacity * u;
+      const [cx, cy] = polyCentroid(pts);
+      // Subtle editorial scale-settle (0.985 -> 1.0) during reveal
+      const sc = 0.985 + 0.015 * u;
+
+      ovCtx.save();
+      if (sc < 0.9999) {
+        ovCtx.translate(cx, cy);
+        ovCtx.scale(sc, sc);
+        ovCtx.translate(-cx, -cy);
+      }
+
+      drawSpotlightAndFill(pts, spotAlpha * u, style.fillRgb, fillAlpha * u, 18);
+
+      ovCtx.globalAlpha = effAlpha;
+      ovCtx.lineCap = 'round';
+      ovCtx.lineJoin = 'round';
+      if (style.dashed) ovCtx.setLineDash([10, 8]);
+
+      // Subtle dark contrast hairline underneath for readability over bright terrain (NO blur!)
+      if (style.casingWidth > 0) {
+        traceClosedPoly(ovCtx, pts);
+        ovCtx.strokeStyle = 'rgba(6, 12, 24, 0.52)';
+        ovCtx.lineWidth = style.casingWidth;
+        ovCtx.stroke();
+      }
+
+      // Crisp clean solid cartographic outline (ZERO shadowBlur, ZERO neon core, ZERO spark)
+      traceClosedPoly(ovCtx, pts);
+      ovCtx.strokeStyle = style.mainStroke;
+      ovCtx.lineWidth = style.mainWidth;
+      ovCtx.stroke();
+
+      ovCtx.restore();
+    }
+
+    // Clean Editorial Vector Route (ZERO shadowBlur, ZERO glowing light orbs)
+    function drawCleanRoute(coordsLatLon, cam, drawU, color, width, alpha, flowDash, t) {
+      if (alpha <= 0.01 || drawU <= 0.005 || !coordsLatLon || coordsLatLon.length < 2) return;
+      const pts = coordsLatLon.map(ll => {
+        const n = latLonToNorm(ll[0], ll[1]);
+        return projectNorm(n[0], n[1], cam);
+      });
+
+      const dists = [0];
+      for (let i = 1; i < pts.length; i++) {
+        dists.push(dists[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      }
+      const total = Math.max(dists[dists.length - 1], 1);
+      const targetLen = total * clamp01(drawU);
+
+      function sampleAt(len) {
+        for (let i = 1; i < dists.length; i++) {
+          if (dists[i] >= len || i === dists.length - 1) {
+            const seg = Math.max(dists[i] - dists[i - 1], 1e-6);
+            const f = clamp01((len - dists[i - 1]) / seg);
+            return [
+              pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f,
+              pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f
+            ];
+          }
+        }
+        return pts[pts.length - 1];
+      }
+
+      const trace = () => {
+        ovCtx.beginPath();
+        ovCtx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) {
+          if (dists[i] <= targetLen) {
+            ovCtx.lineTo(pts[i][0], pts[i][1]);
+          } else {
+            const p = sampleAt(targetLen);
+            ovCtx.lineTo(p[0], p[1]);
+            break;
+          }
+        }
+      };
+
+      ovCtx.save();
+      ovCtx.globalAlpha = alpha;
+      ovCtx.lineCap = 'round';
+      ovCtx.lineJoin = 'round';
+
+      // Clean dark casing for legibility
+      trace();
+      ovCtx.strokeStyle = 'rgba(6, 12, 24, 0.58)';
+      ovCtx.lineWidth = width + 3.6;
+      ovCtx.stroke();
+
+      // Solid crisp colored line (ZERO shadowBlur)
+      trace();
+      ovCtx.strokeStyle = color;
+      ovCtx.lineWidth = width;
+      ovCtx.stroke();
+
+      // Optional subtle moving architectural dash along route (clean, non-glowing)
+      if (flowDash && drawU > 0.35) {
+        trace();
+        ovCtx.setLineDash([12, 16]);
+        ovCtx.lineDashOffset = -(t * 52);
+        ovCtx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ovCtx.lineWidth = Math.max(1.6, width * 0.36);
+        ovCtx.stroke();
+        ovCtx.setLineDash([]);
+      }
+
+      // Clean crisp endpoint dot (NO glowing halo)
+      const [ex, ey] = sampleAt(targetLen);
+      ovCtx.beginPath();
+      ovCtx.arc(ex, ey, Math.max(4.5, width * 0.9), 0, Math.PI * 2);
+      ovCtx.fillStyle = '#ffffff';
+      ovCtx.fill();
+      ovCtx.lineWidth = 2.4;
+      ovCtx.strokeStyle = color;
+      ovCtx.stroke();
+
+      ovCtx.restore();
+    }
+
+    // Translucent Smoked-Glass Map-Pinned Pill Badges (strictly inside 9:16 Safe Zone!)
+    function drawGlassPins(pins, cam, t, alpha, maxY) {
+      if (!pins || !pins.length || alpha <= 0.01) return;
+      const bottomLimit = maxY || SZ_BOTTOM;
+      const placed = [];
+
+      for (let idx = 0; idx < pins.length; idx++) {
+        const item = pins[idx];
+        const ll = D.places[item.at];
+        if (!ll) continue;
+        const n = latLonToNorm(ll[0], ll[1]);
+        const [ax, ay] = projectNorm(n[0], n[1], cam);
+        if (ax < -40 || ax > W + 40 || ay < -40 || ay > H + 40) continue;
+
+        ovCtx.font = '800 24px BeVietnamPro, sans-serif';
+        const w1 = ovCtx.measureText(item.title).width;
+        ovCtx.font = '600 19px BeVietnamPro, sans-serif';
+        const w2 = item.sub ? ovCtx.measureText(item.sub).width : 0;
+        const boxW = Math.min(395, Math.max(w1, w2) + 58);
+        const boxH = item.sub ? 76 : 52;
+
+        let bx = (ax > (SZ_LEFT + SZ_RIGHT) * 0.52) ? (ax - boxW - 30) : (ax + 30);
+        bx = Math.max(SZ_LEFT, Math.min(SZ_RIGHT - boxW, bx));
+        let by = Math.max(SZ_TOP, Math.min(bottomLimit - boxH, ay - boxH * 0.5));
+
+        placed.push({ ...item, ax, ay, bx, by, boxW, boxH, idx });
+      }
+
+      // Deterministic vertical anti-overlap relaxation
+      placed.sort((a, b) => a.by - b.by);
+      for (let pass = 0; pass < 6; pass++) {
+        for (let i = 1; i < placed.length; i++) {
+          const prev = placed[i - 1];
+          const cur = placed[i];
+          const horizOverlap = !(cur.bx + cur.boxW + 14 < prev.bx || prev.bx + prev.boxW + 14 < cur.bx);
+          const minGap = prev.boxH + 14;
+          if (horizOverlap && (cur.by - prev.by) < minGap) {
+            const push = (minGap - (cur.by - prev.by)) * 0.55;
+            prev.by = Math.max(SZ_TOP, prev.by - push);
+            cur.by = Math.min(bottomLimit - cur.boxH, cur.by + push);
+          }
+        }
+      }
+
+      for (const p of placed) {
+        const col = p.color || '#38bdf8';
+        ovCtx.save();
+        ovCtx.globalAlpha = alpha;
+
+        // Clean solid map coordinate pin (subtle crisp ring, no neon glow)
+        ovCtx.beginPath();
+        ovCtx.arc(p.ax, p.ay, 10, 0, Math.PI * 2);
+        ovCtx.fillStyle = 'rgba(6, 12, 24, 0.50)';
+        ovCtx.fill();
+
+        ovCtx.beginPath();
+        ovCtx.arc(p.ax, p.ay, 6.5, 0, Math.PI * 2);
+        ovCtx.fillStyle = '#ffffff';
+        ovCtx.fill();
+        ovCtx.lineWidth = 2.8;
+        ovCtx.strokeStyle = col;
+        ovCtx.stroke();
+
+        // Crisp hairline leader line to pill edge
+        const anchorX = (p.bx + p.boxW * 0.5 >= p.ax) ? p.bx : (p.bx + p.boxW);
+        const anchorY = p.by + p.boxH * 0.5;
+        ovCtx.beginPath();
+        ovCtx.moveTo(p.ax, p.ay);
+        ovCtx.lineTo(anchorX, anchorY);
+        ovCtx.strokeStyle = 'rgba(255, 255, 255, 0.80)';
+        ovCtx.lineWidth = 2.0;
+        ovCtx.stroke();
+
+        // Translucent Smoked-Glass Rounded Pill Card
+        const r = 18;
+        ovCtx.beginPath();
+        ovCtx.roundRect(p.bx, p.by, p.boxW, p.boxH, r);
+        ovCtx.fillStyle = 'rgba(10, 20, 38, 0.68)';
+        ovCtx.fill();
+        ovCtx.lineWidth = 1.4;
+        ovCtx.strokeStyle = 'rgba(255, 255, 255, 0.44)';
+        ovCtx.stroke();
+
+        // Colored accent dot inside pill
+        ovCtx.beginPath();
+        ovCtx.arc(p.bx + 22, p.by + p.boxH * 0.5, 6.5, 0, Math.PI * 2);
+        ovCtx.fillStyle = col;
+        ovCtx.fill();
+
+        // Crisp high-contrast white Be Vietnam Pro text
+        ovCtx.textAlign = 'left';
+        ovCtx.textBaseline = 'middle';
+        ovCtx.fillStyle = '#ffffff';
+        ovCtx.font = '800 23px BeVietnamPro, sans-serif';
+        ovCtx.fillText(p.title, p.bx + 39, p.sub ? p.by + 26 : p.by + p.boxH * 0.5);
+        if (p.sub) {
+          ovCtx.fillStyle = 'rgba(226, 232, 240, 0.90)';
+          ovCtx.font = '600 18.5px BeVietnamPro, sans-serif';
+          ovCtx.fillText(p.sub, p.bx + 39, p.by + 54);
+        }
+        ovCtx.restore();
+      }
+    }
+
+    // Active scene lookup (strictly deterministic for seek2mp4)
+    function findScene(t) {
+      for (let i = 0; i < D.scenes.length; i++) {
+        const sc = D.scenes[i];
+        const nextStart = (i + 1 < D.scenes.length) ? D.scenes[i + 1].start : D.duration;
+        if (t < nextStart || i === D.scenes.length - 1) {
+          return { sc, idx: i, segEnd: nextStart };
+        }
+      }
+      return { sc: D.scenes[0], idx: 0, segEnd: D.scenes[0].end };
+    }
+
+    function computeCamera(sc, localU) {
+      const c = sc.cam;
+      const nA = latLonToNorm(c.from[0], c.from[1]);
+      const nB = latLonToNorm(c.to[0], c.to[1]);
+      const ue = smootherstep(0, 1, localU);
+      if (c.type === 'arc') {
+        return interpArcFlight(nA, c.from[2], nB, c.to[2], c.zMid || 9.0, localU);
+      }
+      return interpScaleAware(nA, c.from[2], nB, c.to[2], ue);
+    }
+
+    // Fast offscreen downscaled blur canvas for Layout C blurred satellite backdrop
+    const blurCanvas = document.createElement('canvas');
+    blurCanvas.width = 270;
+    blurCanvas.height = 480;
+    const blurCtx = blurCanvas.getContext('2d', { alpha: false });
+    blurCtx.imageSmoothingEnabled = true;
+
+    // Layout B card DOM cache
+    let builtCardId = '';
+    function ensureDataCardDOM(sc) {
+      if (builtCardId === sc.id) return;
+      builtCardId = sc.id;
+      const card = sc.card;
+      const tagCls = card.tag_cls ? ' ' + card.tag_cls : '';
+      let html = `<div class="card-tag${tagCls}">${card.tag}</div>`;
+      html += `<div class="card-title">${card.title}</div>`;
+
+      if (card.type === 'kpi_bar') {
+        const k = card.kpi;
+        html += `<div class="kpi-row">
+          <div class="kpi-left">
+            <div class="kpi-big" id="kpiBigVal">0${k.suffix}</div>
+            <div class="kpi-unit">${k.unit}</div>
+          </div>
+          <div class="kpi-badge">${k.badge.replace('\n', '<br/>')}</div>
+        </div>`;
+        html += `<div class="chart-list">`;
+        for (let i = 0; i < card.bars.length; i++) {
+          const b = card.bars[i];
+          html += `<div class="chart-row">
+            <div class="chart-head"><span>${b.label}</span><span class="chart-val">${b.text}</span></div>
+            <div class="chart-track"><div class="chart-fill ${b.cls}" id="barFill_${i}" style="width:0%"></div></div>
+          </div>`;
+        }
+        html += `</div>`;
+      } else if (card.type === 'bars') {
+        html += `<div class="chart-list">`;
+        for (let i = 0; i < card.bars.length; i++) {
+          const b = card.bars[i];
+          html += `<div class="chart-row">
+            <div class="chart-head"><span>${b.label}</span><span class="chart-val">${b.text}</span></div>
+            <div class="chart-track"><div class="chart-fill ${b.cls}" id="barFill_${i}" style="width:0%"></div></div>
+          </div>`;
+        }
+        html += `</div>`;
+      } else if (card.type === 'stack') {
+        html += `<div class="stack-grid">`;
+        for (let i = 0; i < card.items.length; i++) {
+          const it = card.items[i];
+          html += `<div class="stack-item" id="stackItem_${i}" style="opacity:0">
+            <div class="stack-label">${it.label}</div>
+            <div class="stack-meta ${it.cls || ''}">${it.meta}</div>
+          </div>`;
+        }
+        html += `</div>`;
+      }
+
+      if (card.source) {
+        html += `<div class="card-source">${card.source}</div>`;
+      }
+      elDataCard.innerHTML = html;
+    }
+
+    function renderDataCard(sc, localT, dur, alpha) {
+      const card = sc.card;
+      if (!card || alpha <= 0.01) {
+        elDataCard.style.opacity = '0';
+        return;
+      }
+      ensureDataCardDOM(sc);
+      const enterU = easeOutCubic(clamp01(localT / 0.55));
+      const barU = easeOutCubic(clamp01((localT - 0.35) / 1.45));
+      const countU = easeOutCubic(clamp01((localT - 0.20) / 1.65));
+
+      elDataCard.style.opacity = alpha.toFixed(3);
+      elDataCard.style.transform = `translateY(${((1 - enterU) * 44).toFixed(1)}px) scale(${(0.96 + 0.04 * enterU).toFixed(4)})`;
+
+      if (card.type === 'kpi_bar') {
+        const k = card.kpi;
+        const val = k.from + (k.to - k.from) * countU;
+        const formatted = k.decimals > 0
+          ? val.toFixed(k.decimals).replace('.', ',')
+          : Math.round(val).toLocaleString('vi-VN');
+        const elK = document.getElementById('kpiBigVal');
+        if (elK) elK.textContent = formatted + k.suffix;
+        for (let i = 0; i < card.bars.length; i++) {
+          const b = card.bars[i];
+          const elB = document.getElementById('barFill_' + i);
+          if (elB) elB.style.width = (clamp01((b.val / b.max) * barU) * 100).toFixed(2) + '%';
+        }
+      } else if (card.type === 'bars') {
+        for (let i = 0; i < card.bars.length; i++) {
+          const b = card.bars[i];
+          const biU = easeOutCubic(clamp01((localT - 0.25 - i * 0.14) / 1.15));
+          const elB = document.getElementById('barFill_' + i);
+          if (elB) elB.style.width = (clamp01((b.val / b.max) * biU) * 100).toFixed(2) + '%';
+        }
+      } else if (card.type === 'stack') {
+        for (let i = 0; i < card.items.length; i++) {
+          const itemA = smoothstep(0.15 + i * 0.22, 0.55 + i * 0.22, localT);
+          const elS = document.getElementById('stackItem_' + i);
+          if (elS) {
+            elS.style.opacity = itemA.toFixed(3);
+            elS.style.transform = `translateY(${((1 - itemA) * 14).toFixed(1)}px)`;
+          }
+        }
+      }
+    }
+
+    let builtPhotoId = '';
+    function renderPhotoCard(sc, localT, dur, alpha) {
+      const pc = sc.photo_card;
+      if (!pc || alpha <= 0.01) {
+        elPhotoCard.style.opacity = '0';
+        return;
+      }
+      const enterU = easeOutCubic(clamp01(localT / 0.55));
+      const kbScale = 1.0 + 0.065 * clamp01(localT / Math.max(1, dur));
+      elPhotoCard.style.opacity = alpha.toFixed(3);
+      elPhotoCard.style.transform = `translateY(${((1 - enterU) * 34).toFixed(1)}px) scale(${(0.965 + 0.035 * enterU).toFixed(4)})`;
+
+      if (builtPhotoId !== sc.id) {
+        builtPhotoId = sc.id;
+        elPhotoImg.src = `./photos/${pc.photo}.jpg`;
+        elPhotoChip.textContent = pc.chip;
+        elPhotoTitle.textContent = pc.title;
+        elPhotoDesc.textContent = pc.desc;
+        let statsHtml = '';
+        if (pc.stats) {
+          for (let i = 0; i < pc.stats.length; i++) {
+            const st = pc.stats[i];
+            statsHtml += `<div class="photo-stat-box" id="pstat_${i}" style="opacity:0">
+              <div class="photo-stat-num ${st.cls || ''}">${st.num}</div>
+              <div class="photo-stat-lbl">${st.lbl}</div>
+            </div>`;
+          }
+        }
+        elPhotoStats.innerHTML = statsHtml;
+      }
+
+      elPhotoImg.style.transform = `scale(${kbScale.toFixed(4)})`;
+      if (pc.stats) {
+        for (let i = 0; i < pc.stats.length; i++) {
+          const sa = smoothstep(0.35 + i * 0.25, 0.85 + i * 0.25, localT);
+          const elSt = document.getElementById('pstat_' + i);
+          if (elSt) elSt.style.opacity = sa.toFixed(3);
+        }
+      }
+    }
+
+    // Clean Dual-Era 2025 Administrative Merger Transition (c5_03_merger_2025)
+    // ZERO light beams, ZERO glow, ZERO sparks — crisp crossfade from 11 pre-2025 borders -> 6 post-2025 territories
+    function drawMergerAnimation(cam, localT, dur, sceneA) {
+      const preIn = smoothstep(0.1, 1.1, localT);
+      const preFade = (1 - smoothstep(2.8, 4.4, localT)) * preIn * sceneA;
+      const preList = [
+        'pre_hanoi', 'pre_haiphong', 'pre_quangninh', 'pre_bacninh', 'pre_haiduong',
+        'pre_hungyen', 'pre_vinhphuc', 'pre_thaibinh', 'pre_hanam', 'pre_namdinh', 'pre_ninhbinh', 'pre_bacgiang'
+      ];
+      if (preFade > 0.01) {
+        for (const k of preList) {
+          if (!smoothPolys[k]) continue;
+          const pts = projectPoly(smoothPolys[k], cam);
+          drawCleanProvince(pts, 1.0, preFade * 0.92, 0.08, 0.0, POLY_STYLES.subtle);
+        }
+      }
+
+      const postSpecs = [
+        ['post_hanoi', 'gold'],
+        ['post_quangninh', 'gold'],
+        ['post_haiphong', 'cyan'],
+        ['post_bacninh', 'cyan'],
+        ['post_hungyen', 'emerald'],
+        ['post_ninhbinh', 'emerald']
+      ];
+      for (let i = 0; i < postSpecs.length; i++) {
+        const [k, stName] = postSpecs[i];
+        if (!smoothPolys[k]) continue;
+        const pU = clamp01((localT - 2.6 - i * 0.18) / 1.15);
+        if (pU <= 0.005) continue;
+        const pts = projectPoly(smoothPolys[k], cam);
+        const st = POLY_STYLES[stName];
+        drawCleanProvince(pts, pU, sceneA, 0.26, i === 0 ? 0.18 : 0.0, st);
+      }
+    }
+
+    const TIME_OFFSET = parseFloat(new URLSearchParams(window.location.search).get('offset') || '0') || 0;
+
+    window.seek = function(rawT) {
+      const t = rawT + TIME_OFFSET;
+      const { sc, segEnd } = findScene(t);
+      const dur = Math.max(0.5, segEnd - sc.start);
+      const localT = Math.max(0, t - sc.start);
+      const localU = clamp01(localT / dur);
+
+      const inA = smoothstep(0.0, 0.42, localT);
+      const outA = 1 - smoothstep(Math.max(0.5, dur - 0.35), dur, localT);
+      const sceneA = inA * outA;
+
+      // 1. Satellite Map Render (with fast offscreen Gaussian blur for Layout C)
+      const cam = computeCamera(sc, localU);
+      renderMap(cam);
+
+      const isPhoto = sc.layout === 'C' && !!sc.photo_card;
+      if (isPhoto && sceneA > 0.05) {
+        blurCtx.filter = `blur(${(4.5 * sceneA).toFixed(1)}px) brightness(0.84) saturate(1.18)`;
+        blurCtx.drawImage(mapCanvas, 0, 0, 270, 480);
+        blurCtx.filter = 'none';
+        mapCtx.save();
+        mapCtx.globalAlpha = sceneA;
+        mapCtx.drawImage(blurCanvas, 0, 0, W, H);
+        mapCtx.restore();
+      }
+
+      // 2. Clean Editorial Vector Overlay (NO glow, NO sparks, NO light streaks)
+      ovCtx.clearRect(0, 0, W, H);
+      const ovFactor = isPhoto ? (1 - sceneA) : 1.0;
+
+      if (ovFactor > 0.02) {
+        ovCtx.save();
+        ovCtx.globalAlpha = ovFactor;
+
+        if (sc.merger_anim) {
+          drawMergerAnimation(cam, localT, dur, sceneA);
+        }
+
+        if (sc.polys) {
+          for (let i = 0; i < sc.polys.length; i++) {
+            const ps = sc.polys[i];
+            const polyNorm = smoothPolys[ps.key];
+            if (!polyNorm) continue;
+            const pts = projectPoly(polyNorm, cam);
+            const st = POLY_STYLES[ps.style || 'cyan'];
+            const revU = ps.draw ? clamp01((localT - 0.15 - i * 0.20) / 1.05) : smoothstep(0.0, 0.55, localT);
+            drawCleanProvince(pts, revU, sceneA, ps.fill || 0.22, ps.spot || 0.0, st);
+          }
+        }
+
+        if (sc.routes) {
+          for (let i = 0; i < sc.routes.length; i++) {
+            const rs = sc.routes[i];
+            const coords = D.routes[rs.key];
+            const rDrawU = rs.animate ? easeOutCubic(clamp01((localT - 0.22 - i * 0.28) / 1.75)) : 1.0;
+            drawCleanRoute(coords, cam, rDrawU, rs.color, rs.width || 4.8, sceneA, !!rs.particles, t);
+          }
+        }
+
+        if (sc.pins && !isPhoto) {
+          const pinA = smoothstep(0.45, 1.05, localT) * outA;
+          const pinBottom = (sc.layout === 'B' && sc.card) ? 860 : SZ_BOTTOM;
+          drawGlassPins(sc.pins, cam, t, pinA, pinBottom);
+        }
+
+        ovCtx.restore();
+      }
+
+      // 3. Optional Hero Title Card (NO chapter pill bar anywhere!)
+      if (sc.hero) {
+        const hIn = easeOutCubic(clamp01(localT / 0.55));
+        const hOut = 1 - smoothstep(Math.max(1.2, dur - 0.45), dur, localT);
+        const hA = hIn * hOut;
+        elHeroBox.className = 'glass-liquid' + (sc.hero.cls ? ' ' + sc.hero.cls : '');
+        elHeroBox.style.opacity = hA.toFixed(3);
+        elHeroBox.style.transform = `translateY(${((1 - hIn) * 26).toFixed(1)}px)`;
+        elHeroKicker.textContent = sc.hero.kicker;
+        elHeroH1.textContent = sc.hero.h1;
+        elHeroSub.textContent = sc.hero.sub;
+      } else {
+        elHeroBox.style.opacity = '0';
+      }
+
+      // 4. Layout B Data/Chart Card
+      renderDataCard(sc, localT, dur, sc.layout === 'B' ? sceneA : 0);
+
+      // 5. Layout C Photo Frame Card
+      renderPhotoCard(sc, localT, dur, isPhoto ? sceneA : 0);
+
+      // 6. Gentle opening & ending fade-to-black
+      const openFade = 1 - smoothstep(0.0, 0.45, t);
+      const closeFade = smoothstep(D.duration - 1.1, D.duration, t);
+      elFadeBlack.style.opacity = Math.max(openFade, closeFade).toFixed(3);
+    };
+
+    // Preload fonts + all 15 satellite atlases + all 18 HD photos before frame 0
+    window.ready = Promise.all([
+      document.fonts.ready,
+      ...D.atlases.map(a => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { atlasImages[a.id] = img; resolve(); };
+        img.onerror = () => reject(new Error('Failed to load atlas ' + a.src));
+        img.src = './' + a.src;
+      })),
+      ...D.photos.map(pid => new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => { photoImages[pid] = img; resolve(); };
+        img.onerror = () => reject(new Error('Failed to load photo ' + pid));
+        img.src = './photos/' + pid + '.jpg';
+      }))
+    ]).then(() => {
+      window.seek(0);
+    });
+  })();
+  </script>
+</body>
+</html>

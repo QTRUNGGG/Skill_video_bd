@@ -12,11 +12,13 @@ Battle-tested engineering notes and gotchas from producing 3+ minute 60 fps Viet
   - `"app_id"` goes inside the **JSON request body**. In environments that swap HTTP secrets only in headers, passing a placeholder `http_secret` inside JSON causes Vbee to fail with `error_code: 2001 ("App is not found")`.
   - **Fix**: Store the Vbee App ID as a raw environment variable (`VBEE_APP_ID_RAW`).
 - **`callback_url` is required by Vbee's schema** even if you poll via `GET`; passing a placeholder URL like `"https://example.com/callback"` works reliably when polling.
-- **Recommended Vietnamese documentary voice**: `hn_male_phuthang_stor80dt_48k-fhg` (HN - Anh Khôi, natural 48 kHz Northern storytelling tone). Set `speed_rate: 1.0` for clear pacing.
+- **Recommended Vietnamese voices (48 kHz Northern)**:
+  - `hn_male_thanhlong_talk_48k-fhg` (**HN - Thanh Long** — crisp, modern storytelling tone for geo-economics & explainer videos; `speed_rate: "1.05"`).
+  - `hn_male_phuthang_stor80dt_48k-fhg` (**HN - Anh Khôi** — warm classic documentary tone; `speed_rate: "1.04"`).
+- **Concurrency & auto-tempo**: Synthesize segments with `ThreadPoolExecutor(max_workers=3)` to finish 36 segments in ~2–3 minutes cleanly without hitting timeouts, and apply gentle `atempo` (`1.00–1.06`) only if needed to land inside a target duration window.
 - **Audio mastering**:
-  - Trim leading/trailing dead air per chapter using `silenceremove` before concatenating with controlled chapter pauses (`0.45s–0.65s`).
-  - Master the final track to `-16 LUFS` (`loudnorm=I=-16:TP=-1.5:LRA=11`) at `48 kHz` stereo AAC (`192k`) so mobile playback is loud and crisp without clipping (`max_volume < 0 dB`).
-  - Record exact `{start, end, duration}` timestamps into `audio_timeline.json` and drive all HTML camera keyframes directly from those timestamps.
+  - Trim leading/trailing dead air per chapter using `silenceremove` before concatenating with controlled pauses (`0.25s` intra-chapter, `0.45s–0.65s` inter-chapter).
+  - Mix with real royalty-free Mixkit BGM + SFX via `scripts/mix_mixkit_audio.py` (`sidechaincompress` ducking `-21 dB` under speech) and master to `-15.5 LUFS` (`TP=-1.2 dB`) at `48 kHz` stereo AAC (`192k`).
 
 ---
 
@@ -43,18 +45,16 @@ Battle-tested engineering notes and gotchas from producing 3+ minute 60 fps Viet
 
 ---
 
-## 4. `seek2mp4` Rendering & QA Checklist
+## 4. `seek2mp4` Performance, Chunked 60 fps Rendering & QA Checklist
 
 - **Determinism**: `window.seek(t)` must depend *only* on `t`. `seek2mp4` launches multiple parallel Electron workers and seeks non-sequentially across segments. Never rely on incremental state from previous frames, CSS transitions/animations, `Date.now()`, or `Math.random()`.
-- **Preload everything in `window.ready`**: Wait for `document.fonts.ready` and all `atlasImages` `onload` callbacks so frame `0` is never blank or using fallback system fonts.
-- **Fast 1 fps Visual Audit First**:
-  - Render a 1 fps draft (`--fps 1 --qp 24`) — takes only a few seconds even for a 3-minute video.
-  - Extract 1 PNG per chapter with `ffmpeg` and inspect every frame:
-    - Confirm titles sit on balanced lines without awkward orphan words.
-    - Confirm floating chips stay inside `[215, W - 215]` and never touch beacon dots or frame corners.
-    - Confirm polygon outlines hug the actual building roofs/borders.
-    - Confirm no black edges appear mid-transition.
-- **Final Master & Social Delivery**:
-  - Render master at `--fps 60 --qp 21 --audio voiceover_master.m4a`.
-  - Transcode a compact social-ready copy (`-c:v libx264 -preset fast -crf 22 -pix_fmt yuv420p -maxrate 10M -bufsize 20M -c:a copy -movflags +faststart`) for fast mobile/TikTok/Reels upload (~50–70% smaller with virtually identical visual sharpness).
+- **Preload everything in `window.ready`**: Wait for `document.fonts.ready` plus all `atlasImages` and `photoImages` `onload` callbacks so frame `0` is never blank or using fallback fonts.
+- **Fast 1/4-Res Offscreen Blur & DOM Caching (2.5× CPU Speedup)**:
+  - For blurred satellite backdrops behind Layout C photo cards, blur onto a `270×480` offscreen canvas and upscale smoothly onto `1080×1920` rather than applying a full-resolution CSS blur filter on `mapCanvas`.
+  - Cache Layout B/C DOM nodes by `scene.id` and mutate only dynamic values (`textContent`, `style.width`, `style.transform`) per frame to avoid DOM thrashing.
+- **Resumable Chunked 60 fps Rendering (`?offset=<sec>`)**:
+  - Long 3–5 minute 60 fps renders (`10,800–18,000` frames) on CPU-only VMs can exceed 10-minute shell timeouts if run as a single command.
+  - `templates/liquid_glass_9x16.html` reads `const TIME_OFFSET = parseFloat(new URLSearchParams(window.location.search).get('offset') || '0') || 0;` so `scripts/render_chunked_60fps.sh` renders 27 s chunks (~2–3 min each) and concatenates them losslessly (`-c:v copy -c:a copy -movflags +faststart`).
+- **Fast 1 fps Safe Zone Visual Audit First**:
+  - Render a 1 fps preview (`--fps 1 --crf 24 --workers 4`) and run `scripts/qa_safezone_overlay.py` to generate a Safe Zone contact sheet before committing to 60 fps.
   - Verify final MP4 with `ffprobe` and `ffmpeg -af volumedetect`.
