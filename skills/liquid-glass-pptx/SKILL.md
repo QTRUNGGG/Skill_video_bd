@@ -17,7 +17,7 @@ Fetch these ready-to-use files via `get_skill_resources`:
 - `templates/liquid_glass_template_16x9.pptx` — Verified 4-slide 16:9 editable PowerPoint template (Cover Hero, KPI + Bar Chart, 3-Row Stack, Photo-in-Glass Bokeh) ready to duplicate/edit directly without rebuilding from scratch.
 - `templates/preview/slide-1.png` .. `slide-4.png` — Ground-truth rendered previews for visual QA comparison.
 - `scripts/render_glass_plates.py` — Generates `1920×1080` Chromium-rendered Liquid Glass backdrop plates (`plate_01_cover.png`, `plate_02_kpi_chart.png`, `plate_03_stack.png`, `plate_04_photo_bokeh.png`) plus optional 1/4-res optical bokeh & rounded-corner foreground PNG from any input photo.
-- `scripts/build_hybrid_pptx.py` — Generates a 16:9 (`13.333" × 7.5"`) editable `.pptx` deck with precise `px → inches` coordinate mapping, XML alpha transparency shapes, subtle anti-glare text shadows, and smooth Fade transitions (ready for 1-click **Morph**).
+- `scripts/build_hybrid_pptx.py` — Generates a 16:9 (`13.333" × 7.5"`) editable `.pptx` deck with precise `px → inches` coordinate mapping, XML alpha transparency shapes, anti-glare text shadows, **smooth auto-playing OOXML `<p:timing>` entrance animations** (`fade`, `float_up`, `zoom_in`, `wipe_right` bar fills with `decel="100000"`), and Fade slide transitions (ready for 1-click **Morph**).
 
 ---
 
