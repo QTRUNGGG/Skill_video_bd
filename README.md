@@ -50,6 +50,9 @@ Skill_video_bd/
 │   │   └── demos/demo_cinematic_blur_backdrop.html
 │   └── liquid-glass-pptx/                       # Skill 4: Hybrid Liquid Glass PowerPoint (.pptx)
 │       ├── SKILL.md
+│       ├── templates/
+│       │   ├── liquid_glass_template_16x9.pptx  # File mẫu 4 slide 16:9 sửa chữ trực tiếp
+│       │   └── preview/slide-1..4.png           # Ảnh mẫu đối chiếu QA
 │       └── scripts/
 │           ├── render_glass_plates.py
 │           └── build_hybrid_pptx.py
