@@ -1,0 +1,97 @@
+{
+  "version": "2.0.0",
+  "source": "Mixkit Royalty-Free Sound Effects (verified direct preview MP3s)",
+  "sample_rate": 48000,
+  "master_lufs": -15.0,
+  "press_foley": {
+    "marker_line": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/2998/2998-preview.mp3",
+      "title": "Pen marker line",
+      "use": "Primary felt-tip highlighter sweep on headline/quote lines"
+    },
+    "pencil_short": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/2376/2376-preview.mp3",
+      "title": "Short pencil writing",
+      "use": "Alternate organic stroke on even/subsequent highlight lines to avoid robotic repetition"
+    },
+    "paper_slide": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/1530/1530-preview.mp3",
+      "title": "Paper slide",
+      "use": "Newspaper clipping gliding smoothly onto stage in tilt_25d"
+    },
+    "paper_flip": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/1104/1104-preview.mp3",
+      "title": "Page turn single",
+      "use": "Crisp newspaper page flip on spotlight_zoom or multi_stack entry"
+    },
+    "paper_quick": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/2380/2380-preview.mp3",
+      "title": "Paper quick movement",
+      "use": "Second/third stacked newspaper clipping snapping cleanly into place"
+    },
+    "camera_shutter": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/1133/1133-preview.mp3",
+      "title": "Camera shutter click",
+      "use": "Subtle documentary press-capture lock-in accent"
+    }
+  },
+  "motion_ui": {
+    "air_whoosh": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/1489/1489-preview.mp3",
+      "title": "Air woosh",
+      "use": "Smooth optical scene transition & camera zoom push-in"
+    },
+    "fast_whoosh": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/1490/1490-preview.mp3",
+      "title": "Fast whoosh transition",
+      "use": "Crisp vector spline curve draw & rapid card motion"
+    },
+    "explainer_pop": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/3005/3005-preview.mp3",
+      "title": "Explainer video pops whoosh light pop",
+      "use": "Airy modern pop for chart milestones, dots, and staggered bars"
+    },
+    "ui_select": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/2573/2573-preview.mp3",
+      "title": "Interface option select",
+      "use": "Clean ColorOS/macOS soft tap for editorial callouts and list items"
+    },
+    "ui_click": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3",
+      "title": "Cool interface click tone",
+      "use": "Micro data tick for radial arcs, dumbbell tracks, and laser crosshair lock"
+    },
+    "tech_select": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/3124/3124-preview.mp3",
+      "title": "Modern technology select",
+      "use": "Silky glass chime when hero figure (+54 / 31.8 tỷ USD) locks in"
+    },
+    "ui_start": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/2574/2574-preview.mp3",
+      "title": "Software interface start",
+      "use": "Subtle luminous opening chime for Scene 1 reveal"
+    },
+    "dry_pop": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/2356/2356-preview.mp3",
+      "title": "Dry pop up notification alert",
+      "use": "Minimal non-cartoony pop for floating obsidian chart tooltips"
+    },
+    "page_chime": {
+      "url": "https://assets.mixkit.co/active_storage/sfx/1107/1107-preview.mp3",
+      "title": "Page forward single chime",
+      "use": "Clean resolving tone on closing question / final beat"
+    }
+  },
+  "ambient_bgm": {
+    "discover": {
+      "url": "https://assets.mixkit.co/music/587/587.mp3",
+      "title": "Discover (Minimal Documentary)",
+      "use": "Optional low-level (-21 dB) cool ambient bed"
+    },
+    "echoes": {
+      "url": "https://assets.mixkit.co/music/188/188.mp3",
+      "title": "Echoes (Deep Analytical)",
+      "use": "Optional atmospheric bed for dark-mode deep dives"
+    }
+  }
+}

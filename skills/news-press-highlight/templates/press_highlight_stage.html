@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>News Press Highlight Stage v2 — Zero-Bleed Editorial Paper & Marker Sweep</title>
+  <link rel="stylesheet" href="../tokens/tokens.css" />
+  <style>
+    html, body {
+      overflow: hidden;
+      position: relative;
+      background-color: var(--canvas);
+    }
+
+    /* Atmospheric subtle studio backdrop with ultra-fine dot grid (Luxury Obsidian / Editorial Light) */
+    #bgBackdrop {
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(var(--dot-grid) 1.25px, transparent 1.25px),
+        radial-gradient(circle at 22% 18%, var(--aura-1) 0%, transparent 46%),
+        radial-gradient(circle at 82% 82%, var(--aura-2) 0%, transparent 48%);
+      background-size: 36px 36px, 100% 100%, 100% 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    #viewport {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1750px;
+    }
+
+    #safeBox {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Authentic crisp editorial newsprint sheet — ALWAYS pure bright white paper, NEVER muddy gray! */
+    .press-sheet {
+      position: relative;
+      border-radius: 14px;
+      background: #FFFFFF;
+      overflow: hidden;
+      box-shadow:
+        0 38px 92px -18px rgba(0, 0, 0, 0.62),
+        0 12px 28px rgba(0, 0, 0, 0.24),
+        0 0 0 1px rgba(15, 23, 42, 0.08);
+      will-change: transform, opacity, filter;
+    }
+
+    [data-theme="light"] .press-sheet {
+      box-shadow:
+        0 32px 76px -20px rgba(9, 17, 31, 0.16),
+        0 8px 20px rgba(9, 17, 31, 0.06),
+        0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Integrated authentic editorial masthead strip right at the top of the newspaper sheet */
+    .press-masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 30px 14px;
+      background: #FFFFFF;
+      position: relative;
+      z-index: 6;
+    }
+    .masthead-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .masthead-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #0284C7;
+      flex-shrink: 0;
+    }
+    .masthead-outlet {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: #09111F;
+    }
+    .masthead-domain {
+      font-size: 14px;
+      font-weight: 500;
+      color: #64748B;
+      margin-left: 2px;
+    }
+    .masthead-date {
+      font-size: 15px;
+      font-weight: 500;
+      color: #64748B;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Article capture container: isolation: isolate lets .hl-layer multiply directly against .press-img! */
+    .clip-stage {
+      position: relative;
+      width: 100%;
+      background: #FFFFFF;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .press-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Subtle real paper fiber grain overlay */
+    .paper-grain {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    /* True radial peripheral vignette for spotlight_zoom ONLY — keeps center highlighted text 100% pure crisp white! */
+    .spotlight-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Zero-Bleed Highlight Marker Layer:
+       mix-blend-mode: multiply sits on .hl-layer directly over .press-img so black ink stays 100% razor-black! */
+    .hl-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      mix-blend-mode: multiply;
+    }
+
+    .hl-bar {
+      position: absolute;
+      background: #8BE8FF;
+      border-radius: 3px;
+      clip-path: inset(0 100% 0 0);
+    }
+
+    .hl-bar.quote {
+      background: #8DF3D7;
+    }
+
+    /* Minimal open editorial eyebrow floating above the sheet (NO bulky pill box!) */
+    .context-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+      color: var(--accent-primary);
+      margin-bottom: 28px;
+      align-self: flex-start;
+    }
+    .context-eyebrow .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent-primary);
+      box-shadow: 0 0 12px var(--accent-primary);
+    }
+
+    /* Clipped lens viewport for Mode 2 spotlight zoom */
+    .zoom-lens {
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      background: #FFFFFF;
+      box-shadow:
+        0 38px 92px -18px rgba(0, 0, 0, 0.62),
+        0 12px 28px rgba(0, 0, 0, 0.24),
+        0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+    [data-theme="light"] .zoom-lens {
+      box-shadow:
+        0 32px 76px -20px rgba(9, 17, 31, 0.16),
+        0 8px 20px rgba(9, 17, 31, 0.06),
+        0 0 0 1px rgba(15, 23, 42, 0.08);
+    }
+
+    .stack-container {
+      position: relative;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="bgBackdrop"></div>
+  <div id="viewport">
+    <div id="safeBox"></div>
+  </div>
+
+  <script>
+    function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+    function seg(t, s, d) { return clamp01((t - s) / Math.max(0.0001, d)); }
+    function easeExpoOut(p) { p = clamp01(p); return p === 1 ? 1 : 1 - Math.pow(2, -10 * p); }
+    function easeCubicInOut(p) { p = clamp01(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+    function spring(t, stiffness = 200, damping = 24) {
+      if (t <= 0) return 0;
+      const w0 = Math.sqrt(stiffness);
+      const zeta = damping / (2 * w0);
+      if (zeta < 1) {
+        const wd = w0 * Math.sqrt(1 - zeta * zeta);
+        return 1 - Math.exp(-zeta * w0 * t) * (Math.cos(wd * t) + (zeta * w0 / wd) * Math.sin(wd * t));
+      }
+      return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+    }
+
+    let CONFIG = null;
+    let builtNodes = [];
+
+    function buildSheet(item, widthPx) {
+      const sheet = document.createElement('div');
+      sheet.className = 'press-sheet';
+      sheet.style.width = `${widthPx}px`;
+
+      // Integrated authentic press masthead at top of white page (no floating badge covering content!)
+      const mh = document.createElement('div');
+      mh.className = 'press-masthead';
+      const domainTxt = item.domain ? `<span class="masthead-domain">${item.domain}</span>` : '';
+      mh.innerHTML = `
+        <div class="masthead-left">
+          <span class="masthead-dot"></span>
+          <span class="masthead-outlet">${item.source || 'Press'}</span>
+          ${domainTxt}
+        </div>
+        <div class="masthead-date">${item.date || '2026'}</div>
+      `;
+      sheet.appendChild(mh);
+
+      const stage = document.createElement('div');
+      stage.className = 'clip-stage';
+      sheet.appendChild(stage);
+
+      const img = document.createElement('img');
+      img.className = 'press-img';
+      img.src = item.clip_url || item.clip_png;
+      stage.appendChild(img);
+
+      const grain = document.createElement('div');
+      grain.className = 'paper-grain';
+      stage.appendChild(grain);
+
+      const vignette = document.createElement('div');
+      vignette.className = 'spotlight-vignette';
+      stage.appendChild(vignette);
+
+      const hlLayer = document.createElement('div');
+      hlLayer.className = 'hl-layer';
+      stage.appendChild(hlLayer);
+
+      const bars = [];
+      const allRects = [];
+      (item.highlights || []).forEach(group => {
+        (group.rects || []).forEach(r => {
+          allRects.push(r);
+          // ZERO vertical inflation (padY = 0) so consecutive lines NEVER bleed or merge!
+          const padX = 0.004;
+          const bar = document.createElement('div');
+          bar.className = `hl-bar ${group.kind === 'quote' ? 'quote' : 'headline'}`;
+          bar.style.left = `${(Math.max(0, r.x - padX) * 100).toFixed(3)}%`;
+          bar.style.top = `${(r.y * 100).toFixed(3)}%`;
+          bar.style.width = `${(Math.min(1, r.w + padX * 2) * 100).toFixed(3)}%`;
+          bar.style.height = `${(r.h * 100).toFixed(3)}%`;
+          hlLayer.appendChild(bar);
+          bars.push({ bar });
+        });
+      });
+
+      let cx = 0.5, cy = 0.28;
+      if (allRects.length) {
+        cx = allRects.reduce((a, r) => a + r.x + r.w / 2, 0) / allRects.length;
+        cy = allRects.reduce((a, r) => a + r.y + r.h / 2, 0) / allRects.length;
+      }
+
+      // Configure spotlight radial vignette centered strictly on the highlight centroid (center stays 100% pure white!)
+      vignette.style.background = `radial-gradient(ellipse 68% 48% at ${(cx * 100).toFixed(1)}% ${(cy * 100).toFixed(1)}%, rgba(6, 10, 18, 0) 0%, rgba(6, 10, 18, 0) 58%, rgba(6, 10, 18, 0.14) 100%)`;
+
+      return { wrap: sheet, stage, vignette, bars, cx, cy, item };
+    }
+
+    window.initStage = function (cfg) {
+      CONFIG = cfg;
+      const W = cfg.width || 1080;
+      const H = cfg.height || 1920;
+      const isVertical = H > W;
+      document.documentElement.setAttribute('data-theme', cfg.theme || 'dark');
+      document.documentElement.style.width = `${W}px`;
+      document.documentElement.style.height = `${H}px`;
+      document.body.style.width = `${W}px`;
+      document.body.style.height = `${H}px`;
+
+      const safe = document.getElementById('safeBox');
+      safe.innerHTML = '';
+      builtNodes = [];
+
+      if (isVertical) {
+        safe.style.position = 'absolute';
+        safe.style.top = '210px';
+        safe.style.left = '64px';
+        safe.style.width = '862px';
+        safe.style.height = '1320px';
+      } else {
+        safe.style.position = 'absolute';
+        safe.style.top = '72px';
+        safe.style.left = '110px';
+        safe.style.width = `${W - 220}px`;
+        safe.style.height = `${H - 144}px`;
+      }
+
+      const mode = cfg.mode || 'tilt_25d';
+      const items = cfg.articles || [];
+
+      if (cfg.contextLabel) {
+        const cp = document.createElement('div');
+        cp.className = 'context-eyebrow';
+        cp.id = 'contextEyebrow';
+        cp.innerHTML = `<span class="dot"></span><span>${cfg.contextLabel}</span>`;
+        safe.appendChild(cp);
+      }
+
+      if (mode === 'multi_stack') {
+        const cont = document.createElement('div');
+        cont.className = 'stack-container';
+        cont.style.height = isVertical ? '1060px' : '780px';
+        safe.appendChild(cont);
+
+        const baseW = isVertical ? 765 : 920;
+        items.forEach((item, idx) => {
+          const node = buildSheet(item, baseW);
+          node.wrap.style.position = 'absolute';
+          const lx = isVertical ? idx * 52 : idx * 560;
+          const ly = isVertical ? idx * 410 : idx * 195;
+          node.wrap.style.left = `${lx}px`;
+          node.wrap.style.top = `${ly}px`;
+          node.wrap.style.zIndex = `${10 + idx}`;
+          cont.appendChild(node.wrap);
+          builtNodes.push(node);
+        });
+      } else if (mode === 'spotlight_zoom') {
+        const cardW = isVertical ? 845 : 1280;
+        const lens = document.createElement('div');
+        lens.className = 'zoom-lens';
+        lens.style.width = `${cardW}px`;
+        safe.appendChild(lens);
+
+        const node = buildSheet(items[0], cardW);
+        node.wrap.style.boxShadow = 'none';
+        node.wrap.style.borderRadius = '0px';
+        lens.appendChild(node.wrap);
+        node.lens = lens;
+        builtNodes.push(node);
+      } else {
+        const cardW = isVertical ? 845 : 1240;
+        const node = buildSheet(items[0], cardW);
+        safe.appendChild(node.wrap);
+        builtNodes.push(node);
+      }
+    };
+
+    window.seek = function (t) {
+      if (!CONFIG || !builtNodes.length) return;
+      const mode = CONFIG.mode || 'tilt_25d';
+
+      const cp = document.getElementById('contextEyebrow');
+      if (cp) {
+        const p = easeExpoOut(seg(t, 0.0, 0.42));
+        cp.style.opacity = clamp01(p * 1.6).toFixed(3);
+        cp.style.transform = `translate3d(0, ${((1 - p) * 16).toFixed(1)}px, 0)`;
+      }
+
+      if (mode === 'tilt_25d') {
+        const n = builtNodes[0];
+        const s = spring(t - 0.06, 185, 24);
+        const op = clamp01((t - 0.04) / 0.24);
+        const floatY = Math.sin(t * 1.05) * 4;
+        const rotY = -4.2 * (1 - s * 0.42) + Math.sin(t * 0.55) * 0.7;
+        const rotX = 3.4 * (1 - s * 0.40);
+        const scale = 0.93 + 0.07 * s + Math.min(0.032, t * 0.008);
+        const blur = Math.max(0, (1 - clamp01((t - 0.04) / 0.34)) * 10);
+
+        n.wrap.style.opacity = op.toFixed(3);
+        n.wrap.style.transform = `translate3d(0, ${((1 - s) * 52 + floatY).toFixed(2)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        n.wrap.style.filter = blur > 0.2 ? `blur(${blur.toFixed(2)}px)` : 'none';
+
+        const hlStart = 0.52;
+        const perLine = 0.32;
+        n.bars.forEach((b, i) => {
+          const lp = easeExpoOut(seg(t, hlStart + i * 0.22, perLine));
+          b.bar.style.clipPath = `inset(0 ${((1 - lp) * 100).toFixed(2)}% 0 0)`;
+        });
+        n.vignette.style.opacity = '0';
+
+      } else if (mode === 'spotlight_zoom') {
+        const n = builtNodes[0];
+        const enter = spring(t - 0.04, 195, 24);
+        const zoomP = easeCubicInOut(seg(t, 0.38, 1.15));
+        const sc = 1.0 + 0.095 * zoomP;
+        const ox = Math.max(36, Math.min(64, n.cx * 100)).toFixed(1);
+        const oy = Math.max(22, Math.min(50, n.cy * 100)).toFixed(1);
+
+        n.lens.style.opacity = clamp01(t / 0.26).toFixed(3);
+        n.lens.style.transform = `translate3d(0, ${((1 - enter) * 38).toFixed(1)}px, 0) scale(${(0.95 + 0.05 * enter).toFixed(4)})`;
+        n.stage.style.transformOrigin = `${ox}% ${oy}%`;
+        n.stage.style.transform = `scale(${sc.toFixed(4)})`;
+        n.vignette.style.opacity = (zoomP * 0.90).toFixed(3);
+
+        const hlStart = 0.72;
+        n.bars.forEach((b, i) => {
+          const lp = easeExpoOut(seg(t, hlStart + i * 0.20, 0.32));
+          b.bar.style.clipPath = `inset(0 ${((1 - lp) * 100).toFixed(2)}% 0 0)`;
+        });
+
+      } else if (mode === 'multi_stack') {
+        builtNodes.forEach((n, idx) => {
+          const start = idx * 1.10;
+          const s = spring(t - start, 195, 24);
+          const op = clamp01((t - start) / 0.24);
+          const rot = idx % 2 === 0 ? -1.0 : 0.9;
+          const settleBack = idx < builtNodes.length - 1 ? easeExpoOut(seg(t, (idx + 1) * 1.10, 0.42)) : 0;
+
+          n.wrap.style.opacity = op.toFixed(3);
+          n.wrap.style.transform = `translate3d(0, ${((1 - s) * 64).toFixed(1)}px, 0) rotate(${rot}deg) scale(${(0.95 + 0.05 * s - settleBack * 0.025).toFixed(4)})`;
+          n.wrap.style.filter = settleBack > 0.02 ? `brightness(${(1 - settleBack * 0.06).toFixed(3)})` : 'none';
+
+          n.bars.forEach((b, i) => {
+            const lp = easeExpoOut(seg(t, start + 0.38 + i * 0.18, 0.30));
+            b.bar.style.clipPath = `inset(0 ${((1 - lp) * 100).toFixed(2)}% 0 0)`;
+          });
+        });
+      }
+    };
+  </script>
+</body>
+</html>
