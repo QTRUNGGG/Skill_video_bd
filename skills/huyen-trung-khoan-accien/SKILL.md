@@ -19,7 +19,9 @@ Write gripping, natural, high-retention Vietnamese scripts for finance, macro-ec
 > - Use **standalone** for talking-head videos, podcasts, Shorts/TikTok/Reels scripts, or audio essays.
 > - Pair optionally with **`satellite-map-video`** and/or **`liquid-glass-presentation`** when producing animated map or Liquid Glass explainer videos.
 
-See [references/playbook.md](./references/playbook.md) for the complete spoken micro-connectors bank, real before/after rewrites, and benchmark data.
+**Required reference files (read before drafting any script):**
+- [references/playbook.md](./references/playbook.md) — 5 Hook archetypes, 8 rhetorical micro-devices, complete spoken micro-connectors bank, cadence/TTS rules, 4 Closing archetypes, 7 AI/textbook anti-patterns, and the Script-to-UI/UX handoff table format.
+- [references/annotated-examples.md](./references/annotated-examples.md) — 3 complete Beat-by-Beat annotated masterclass scripts (Macro/Banking, Tech Supply Chain, Geo-Economics/Trade) showing the exact spoken voice and pacing (`277–301 wpm`).
 
 ---
 
