@@ -1,0 +1,128 @@
+/* AUTO-GENERATED FROM design_tokens.json — DO NOT EDIT MANUALLY */
+/* Nordic Cool Dual-Mode System: Academic Light & Luxury Dark | Inter Unified Font | Zero Warm Colors */
+
+:root,
+[data-theme="light"],
+[data-theme="academic_light"] {
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius-card: 22px;
+  --radius-inner: 14px;
+  --radius-pill: 999px;
+  --canvas: #F9FBFD;
+  --canvas-alt: #EEF4FB;
+  --watermark: #E6EFFA;
+  --dot-grid: rgba(15, 23, 42, 0.10);
+  --aura-1: rgba(56, 189, 248, 0.10);
+  --aura-2: rgba(37, 99, 235, 0.06);
+  --surface-back: #E5EEF9;
+  --surface-mid: #F1F6FC;
+  --surface-front: #FFFFFF;
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --surface-contrast: #0B1220;
+  --ink-primary: #09111F;
+  --ink-secondary: #334155;
+  --ink-muted: #6B7C93;
+  --ink-on-contrast: #F8FAFC;
+  --ink-on-contrast-muted: #94A3B8;
+  --accent-primary: #1D4ED8;
+  --accent-secondary: #0284C7;
+  --accent-cyan: #0EA5E9;
+  --accent-mint: #0D9488;
+  --accent-indigo: #4F46E5;
+  --accent-on-contrast: #5EEAD4;
+  --accent-soft: rgba(29, 78, 216, 0.09);
+  --accent-cyan-soft: rgba(14, 165, 233, 0.15);
+  --accent-mint-soft: rgba(13, 148, 136, 0.12);
+  --highlight-marker: #8CE8FF;
+  --highlight-marker-alt: #8EF4DC;
+  --border-specular: rgba(15, 23, 42, 0.08);
+  --shadow-card: 0 20px 48px -18px rgba(9, 17, 31, 0.10), 0 2px 8px rgba(9, 17, 31, 0.04);
+  --shadow-float: 0 26px 64px -14px rgba(9, 17, 31, 0.22), 0 6px 16px rgba(9, 17, 31, 0.08);
+}
+
+[data-theme="dark"],
+[data-theme="luxury_dark"] {
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius-card: 22px;
+  --radius-inner: 14px;
+  --radius-pill: 999px;
+  --canvas: #06080B;
+  --canvas-alt: #0B0F16;
+  --watermark: #0F1520;
+  --dot-grid: rgba(226, 232, 240, 0.11);
+  --aura-1: rgba(56, 189, 248, 0.08);
+  --aura-2: rgba(94, 234, 212, 0.06);
+  --surface-back: #0B0F16;
+  --surface-mid: #101620;
+  --surface-front: #141C29;
+  --surface-glass: rgba(16, 22, 32, 0.78);
+  --surface-contrast: #111824;
+  --ink-primary: #F4F7FB;
+  --ink-secondary: #B6C2D2;
+  --ink-muted: #6C7D95;
+  --ink-on-contrast: #F4F7FB;
+  --ink-on-contrast-muted: #8FA0B8;
+  --accent-primary: #5EEAD4;
+  --accent-secondary: #38BDF8;
+  --accent-cyan: #7DD3FC;
+  --accent-mint: #2DD4BF;
+  --accent-indigo: #818CF8;
+  --accent-on-contrast: #5EEAD4;
+  --accent-soft: rgba(94, 234, 212, 0.12);
+  --accent-cyan-soft: rgba(56, 189, 248, 0.15);
+  --accent-mint-soft: rgba(45, 212, 191, 0.14);
+  --highlight-marker: #8CE8FF;
+  --highlight-marker-alt: #8EF4DC;
+  --border-specular: rgba(255, 255, 255, 0.10);
+  --shadow-card: 0 24px 64px -16px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-float: 0 32px 80px -12px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  font-family: var(--font-ui);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: var(--ink-primary);
+  background-color: var(--canvas);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Layered Depth Surfaces (Zero Horizontal Divider Lines) */
+.layer-back {
+  background: var(--surface-back);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-specular);
+}
+
+.layer-mid {
+  background: var(--surface-mid);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-specular);
+  box-shadow: 0 12px 32px -12px rgba(11, 18, 32, 0.08);
+}
+
+.layer-front {
+  background: var(--surface-glass);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-specular);
+  box-shadow: var(--shadow-card);
+}
+
+.layer-contrast {
+  background: var(--surface-contrast);
+  color: var(--ink-on-contrast);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-float);
+}
