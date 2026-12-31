@@ -19,10 +19,13 @@ Agent Skill để tự động tạo **video bản đồ vệ tinh dọc 9:16 (L
 - **Quy chuẩn kể chuyện dễ hiểu (`references/liquid-glass-and-storytelling.md`)**:
   - Tập trung giải thích **vì sao** theo mạch nhân quả đời thường cho người xem phổ thông, tránh văn phong báo cáo hành chính khô cứng và tránh từ ngữ hoa mỹ sáo rỗng.
 
-## Bộ 4 Skill Tách Rời Độc Lập (Có thể gọi riêng hoặc phối tùy ý)
+## Bộ 7 Skill Tách Rời Độc Lập (Có thể gọi riêng hoặc phối tùy ý)
 
 | Skill | Đường dẫn trong repo | Phạm vi (Tách biệt hoàn toàn) |
 | :--- | :--- | :--- |
+| **`cool-motion-video`** | [`skills/cool-motion-video/`](./skills/cool-motion-video/SKILL.md) | **Video Motion 9:16 & 16:9 (60fps · v2):** Dual-Mode Cool (Sáng Học Thuật & True Obsidian Dark `#06080B`, 0 màu nóng), font `Inter` đồng nhất, 0 thanh ngang, bố cục mở không spam thẻ, biểu đồ Spline phát sáng trên dot-matrix + laser crosshair, Radial Arcs, Dumbbell, vật lý Spring ColorOS/One UI/macOS |
+| **`cool-deck-pptx`** | [`skills/cool-deck-pptx/`](./skills/cool-deck-pptx/SKILL.md) | **PowerPoint 16:9 100% Native Editable (`.pptx` · v2 Cardless):** Dual-Mode Cool (Sáng Học Thuật & True Obsidian Dark), font `Inter`, **0% spam thẻ bọc thông tin**, chữ watermark kiến trúc cỡ đại, góc hình học tối giản, biểu đồ vector Spline dot-matrix + laser crosshair / Arc / Dumbbell / Roadmap mở sửa trực tiếp trong PowerPoint + OOXML animations + Morph |
+| **`news-press-highlight`** | [`skills/news-press-highlight/`](./skills/news-press-highlight/SKILL.md) | **Chụp Báo Thật & Highlight Không Lem (VN & Quốc tế · v2):** Tự chụp URL bài báo thật bằng Playwright (VnExpress, Tuổi Trẻ, CafeF, The Guardian, Reuters, BBC...), xóa sạch quảng cáo/cookie, đo chuẩn `fontSize` & cưỡng bức khoảng trắng sạch giữa các dòng (0% lem mực/chồng dòng), giấy trắng tinh sắc nét + quét highlight tông lạnh Ice Cyan / Mint (`mix-blend-mode: multiply` + `clip-path`) theo 3 chế độ (2.5D Tilt, Spotlight Zoom, Multi-Press Stack) cho Video 60fps & PPTX |
 | **`satellite-map-video`** | [`SKILL.md`](./SKILL.md) (root) | Bản đồ vệ tinh đa tầng zoom, ranh giới OSM + GADM, đường nối hành lang, audio Vbee/Mixkit |
 | **`liquid-glass-presentation`** | [`skills/liquid-glass-presentation/`](./skills/liquid-glass-presentation/SKILL.md) | **Độc lập nội dung & không dính bản đồ:** Thẻ kính lỏng Apple Liquid Glass, typography 9:16/16:9, 4 mẫu thẻ (Hero, KPI+Biểu đồ, Stack, Khung ảnh), Safe Zone QA + [Demo tương tác](./skills/liquid-glass-presentation/demos/demo_liquid_glass_presentation.html) |
 | **`cinematic-blur-backdrop`** | [`skills/cinematic-blur-backdrop/`](./skills/cinematic-blur-backdrop/SKILL.md) | **Độc lập nội dung & không dính thẻ:** Blur hậu cảnh Gaussian 1/4-res 60fps, chuyển nét rack-focus cho Canvas, `<video>` và FFmpeg MP4, chống viền đen, Vignette + [Demo tương tác](./skills/cinematic-blur-backdrop/demos/demo_cinematic_blur_backdrop.html) |
@@ -35,6 +38,21 @@ Skill_video_bd/
 ├── SKILL.md                                     # Skill 1: satellite-map-video (v3 — Bản đồ vệ tinh)
 ├── README.md                                    # Tài liệu tổng quan
 ├── skills/
+│   ├── cool-motion-video/                       # Skill 5: Video Motion 9:16 & 16:9 (Obsidian Dark & Light + Mixkit UI SFX)
+│   │   ├── SKILL.md
+│   │   ├── tokens/{design_tokens.json,tokens.css,tokens.py,sfx_catalog.json,build_tokens.py}
+│   │   ├── templates/{motion_physics.js,video_9x16_starter.html,video_16x9_starter.html}
+│   │   └── scripts/{render_video.py,mix_motion_sfx.py}
+│   ├── cool-deck-pptx/                          # Skill 6: Cardless Native Editable 16:9 PowerPoint (.pptx)
+│   │   ├── SKILL.md
+│   │   ├── tokens/{design_tokens.json,tokens.css,tokens.py}
+│   │   ├── templates/{cool_deck_light_16x9.pptx,cool_deck_dark_16x9.pptx,preview/}
+│   │   └── scripts/build_cool_deck.py
+│   ├── news-press-highlight/                    # Skill 7: Live Press Capture + Zero-Bleed Highlight + Foley SFX
+│   │   ├── SKILL.md
+│   │   ├── tokens/{design_tokens.json,tokens.css,tokens.py,sfx_catalog.json}
+│   │   ├── templates/press_highlight_stage.html
+│   │   └── scripts/{capture_article.py,mix_press_sfx.py,render_press_highlight.py}
 │   ├── liquid-glass-presentation/               # Skill 2: Liquid Glass & Trình bày (độc lập nội dung)
 │   │   ├── SKILL.md
 │   │   ├── templates/
@@ -78,10 +96,13 @@ Skill_video_bd/
 ## Cài đặt làm Skill cho Agent
 
 ```bash
-# Cài toàn bộ bộ skill bản đồ
+# Cài toàn bộ bộ skill
 git clone https://github.com/QTRUNGGG/Skill_video_bd.git .agents/skills/satellite-map-video
 
-# Hoặc trích riêng các skill độc lập (Liquid Glass / Blur / PPTX) vào Workspace / Global
+# Hoặc trích riêng từng skill độc lập vào Workspace / Global
+cp -r .agents/skills/satellite-map-video/skills/cool-motion-video .agents/skills/
+cp -r .agents/skills/satellite-map-video/skills/cool-deck-pptx .agents/skills/
+cp -r .agents/skills/satellite-map-video/skills/news-press-highlight .agents/skills/
 cp -r .agents/skills/satellite-map-video/skills/liquid-glass-presentation .agents/skills/
 cp -r .agents/skills/satellite-map-video/skills/cinematic-blur-backdrop .agents/skills/
 cp -r .agents/skills/satellite-map-video/skills/liquid-glass-pptx .agents/skills/
